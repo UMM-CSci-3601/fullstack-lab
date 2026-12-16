@@ -1,6 +1,5 @@
 package umm3601.user;
 
-import static com.mongodb.client.model.Filters.eq;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -8,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -35,21 +35,20 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonMappingException;
 import com.mongodb.MongoClientSettings;
 import com.mongodb.ServerAddress;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.model.Filters;
 
-import io.javalin.Javalin;
+import io.javalin.config.RoutesConfig;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
-import io.javalin.json.JavalinJackson;
+import io.javalin.json.JavalinJackson3;
 import io.javalin.validation.BodyValidator;
 import io.javalin.validation.Validation;
 import io.javalin.validation.ValidationError;
@@ -87,7 +86,7 @@ class UserControllerSpec {
   private static MongoDatabase db;
 
   // Used to translate between JSON and POJOs.
-  private static JavalinJackson javalinJackson = new JavalinJackson();
+  private static JavalinJackson3 javalinJackson = new JavalinJackson3();
 
   @Mock
   private Context ctx;
@@ -179,13 +178,24 @@ class UserControllerSpec {
     userController = new UserController(db);
   }
 
+  // Confirm that the expected set of routes were added by
+  // `userController.addRoutes(routes)`. This confirms that
+  // we can:
+  //   - GET a list of all the `User`s ("/api/users")
+  //   - GET a `User` by ID ("/api/users/{id}")
+  //   - GET all the users for a given company
+  //   - POST (add) a new `User`
+  //   - DELETE a `User` by ID
   @Test
   void addsRoutes() {
-    Javalin mockServer = mock(Javalin.class);
-    userController.addRoutes(mockServer);
-    verify(mockServer, Mockito.atLeast(3)).get(any(), any());
-    verify(mockServer, Mockito.atLeastOnce()).post(any(), any());
-    verify(mockServer, Mockito.atLeastOnce()).delete(any(), any());
+    RoutesConfig routes = mock(RoutesConfig.class);
+    userController.addRoutes(routes);
+
+    verify(routes).get(eq("/api/users"), any());
+    verify(routes).get(eq("/api/users/{id}"), any());
+    verify(routes).get(eq("/api/usersByCompany"), any());
+    verify(routes).post(eq("/api/users"), any());
+    verify(routes).delete(eq("/api/users/{id}"), any());
   }
 
   @Test
@@ -323,12 +333,9 @@ class UserControllerSpec {
    *
    * This is probably overkill here, but it does illustrate a different
    * approach to writing tests.
-   *
-   * @throws JsonMappingException
-   * @throws JsonProcessingException
    */
   @Test
-  void canGetUsersWithAge37Redux() throws JsonMappingException, JsonProcessingException {
+  void canGetUsersWithAge37Redux() {
     // We'll need both `String` and `Integer` representations of
     // the target age, so I'm defining both here.
     Integer targetAge = 37;
@@ -766,7 +773,7 @@ class UserControllerSpec {
 
     // Verify that the user was added to the database with the correct ID
     Document addedUser = db.getCollection("users")
-        .find(eq("_id", new ObjectId(mapCaptor.getValue().get("id")))).first();
+        .find(Filters.eq("_id", new ObjectId(mapCaptor.getValue().get("id")))).first();
 
     // Successfully adding the user should return the newly generated, non-empty
     // MongoDB ID for that user.
@@ -1093,14 +1100,14 @@ class UserControllerSpec {
     when(ctx.pathParam("id")).thenReturn(testID);
 
     // User exists before deletion
-    assertEquals(1, db.getCollection("users").countDocuments(eq("_id", new ObjectId(testID))));
+    assertEquals(1, db.getCollection("users").countDocuments(Filters.eq("_id", new ObjectId(testID))));
 
     userController.deleteUser(ctx);
 
     verify(ctx).status(HttpStatus.OK);
 
     // User is no longer in the database
-    assertEquals(0, db.getCollection("users").countDocuments(eq("_id", new ObjectId(testID))));
+    assertEquals(0, db.getCollection("users").countDocuments(Filters.eq("_id", new ObjectId(testID))));
   }
 
   @Test
@@ -1110,7 +1117,7 @@ class UserControllerSpec {
 
     userController.deleteUser(ctx);
     // User is no longer in the database
-    assertEquals(0, db.getCollection("users").countDocuments(eq("_id", new ObjectId(testID))));
+    assertEquals(0, db.getCollection("users").countDocuments(Filters.eq("_id", new ObjectId(testID))));
 
     assertThrows(NotFoundResponse.class, () -> {
       userController.deleteUser(ctx);
@@ -1119,7 +1126,7 @@ class UserControllerSpec {
     verify(ctx).status(HttpStatus.NOT_FOUND);
 
     // User is still not in the database
-    assertEquals(0, db.getCollection("users").countDocuments(eq("_id", new ObjectId(testID))));
+    assertEquals(0, db.getCollection("users").countDocuments(Filters.eq("_id", new ObjectId(testID))));
   }
 
   /**

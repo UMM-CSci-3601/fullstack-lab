@@ -10,7 +10,10 @@ import com.mongodb.client.MongoClients;
 import org.bson.UuidRepresentation;
 
 import io.javalin.Javalin;
+import io.javalin.config.RoutesConfig;
 import io.javalin.http.InternalServerErrorResponse;
+import io.javalin.json.JavalinJackson3;
+import io.javalin.router.exception.HttpResponseExceptionMapper;
 
 /**
  * The class used to configure and start a Javalin server.
@@ -25,7 +28,7 @@ public class Server {
 
   // The `controllers` field is an array of all the `Controller` implementations
   // for the server. This is used to add routes to the server.
-  private Controller[] controllers;
+  private final Controller[] controllers;
 
   /**
    * Construct a `Server` object that we'll use (via `startServer()`) to configure
@@ -48,13 +51,15 @@ public class Server {
    * Setup the MongoDB database connection.
    *
    * This "wires up" the database using either system environment variables
-   * or default values. If you're running the server locally without any environment
-   * variables set, this will connect to the `dev` database running on your computer
-   * (`localhost`). If you're running the server on Digital Ocean using our setup
-   * script, this will connect to the production database running on server.
+   * or default values. If you're running the server locally without any
+   * environment variables set, this will connect to the `dev` database
+   * running on your computer (`localhost`). If you're running the server
+   * on Digital Ocean using our setup script, this will connect to the
+   * production database running on server.
    *
    * This sets both the `mongoClient` and `database` fields
    * so they can be used when setting up the Javalin server.
+   *
    * @param mongoAddr The address of the MongoDB server
    *
    * @return The MongoDB client object
@@ -62,13 +67,15 @@ public class Server {
   static MongoClient configureDatabase(String mongoAddr) {
     // Setup the MongoDB client object with the information we set earlier
     MongoClient mongoClient = MongoClients.create(MongoClientSettings
-      .builder()
-      .applyToClusterSettings(builder -> builder.hosts(Arrays.asList(new ServerAddress(mongoAddr))))
-      // Old versions of the mongodb-driver-sync package encoded UUID values (universally unique identifiers) in
-      // a non-standard way. This option says to use the standard encoding.
-      // See: https://studio3t.com/knowledge-base/articles/mongodb-best-practices-uuid-data/
-      .uuidRepresentation(UuidRepresentation.STANDARD)
-      .build());
+        .builder()
+        .applyToClusterSettings(builder -> builder.hosts(Arrays.asList(new ServerAddress(mongoAddr))))
+        // Old versions of the mongodb-driver-sync package encoded UUID values
+        // (universally unique identifiers) in
+        // a non-standard way. This option says to use the standard encoding.
+        // See:
+        // https://studio3t.com/knowledge-base/articles/mongodb-best-practices-uuid-data/
+        .uuidRepresentation(UuidRepresentation.STANDARD)
+        .build());
 
     return mongoClient;
   }
@@ -76,13 +83,14 @@ public class Server {
   /**
    * Configure and start the server.
    *
-   * This configures and starts the Javalin server, which will start listening for HTTP requests.
+   * This configures and starts the Javalin server, which will start listening for
+   * HTTP requests.
    * It also sets up the server to shut down gracefully if it's killed or if the
    * JVM is shut down.
    */
   void startServer() {
     Javalin javalin = configureJavalin();
-    setupRoutes(javalin);
+    configureShutdowns(javalin);
     javalin.start(SERVER_PORT);
   }
 
@@ -91,14 +99,13 @@ public class Server {
    *
    * - Adding a route overview plugin to make it easier to see what routes
    *   are available.
-   * - Setting it up to shut down gracefully if it's killed or if the
-   *   JVM is shut down.
    * - Setting up a handler for uncaught exceptions to return an HTTP 500
    *   error.
+   * - Configuring JSON (de)serialization (with `JavalinJackson3`).
    *
    * @return The Javalin server instance
    */
-  private Javalin configureJavalin() {
+  Javalin configureJavalin() {
     /*
      * Create a Javalin server instance. We're using the "create" method
      * rather than the "start" method here because we want to set up some
@@ -106,41 +113,53 @@ public class Server {
      * start the server immediately and we wouldn't be able to do things like
      * set up routes. We'll call the "start" method later to actually start
      * the server.
-     *
-     * `plugins.register(new RouteOverviewPlugin("/api"))` adds
-     * a helpful endpoint for us to use during development. In particular
-     * `http://localhost:4567/api` shows all of the available endpoints and
-     * what HTTP methods they use. (Replace `localhost` and `4567` with whatever server
-     * and  port you're actually using, if they are different.)
      */
-    Javalin server = Javalin.create(config ->
-      config.bundledPlugins.enableRouteOverview("/api")
-    );
+    Javalin server = Javalin.create(config -> {
+      // Configure all the routes for the server
+      configRoutes(config.routes);
 
-    // Configure the MongoDB client and the Javalin server to shut down gracefully.
-    configureShutdowns(server);
+      // This adds a helpful endpoint for us to use during development.
+      // In particular `http://localhost:4567/api` shows all of
+      // the available endpoints and what HTTP methods they use.
+      // (Replace `localhost` and `4567` with whatever server
+      // and port you're actually using, if they are different.)
+      config.bundledPlugins.enableRouteOverview("/api");
 
-    // This catches any uncaught exceptions thrown in the server
-    // code and turns them into a 500 response ("Internal Server
-    // Error Response"). In general you'll like to *never* actually
-    // return this, as it's an instance of the server crashing in
-    // some way, and returning a 500 to your user is *super*
-    // unhelpful to them. In a production system you'd almost
-    // certainly want to use a logging library to log all errors
-    // caught here so you'd know about them and could try to address
-    // them.
-    server.exception(Exception.class, (e, ctx) -> {
-      throw new InternalServerErrorResponse(e.toString());
+      // Set up `JavalinJackson3` as the tool that will map back
+      // and forth between JSON and POJOs.
+      config.jsonMapper(new JavalinJackson3());
+
+      // This catches any uncaught exceptions thrown in the server
+      // code and turns them into a 500 response ("Internal Server
+      // Error Response"). In general you'll like to *never* actually
+      // return this, as it's an instance of the server crashing in
+      // some way, and returning a 500 to your user is *super*
+      // unhelpful to them. In a production system you'd almost
+      // certainly want to use a logging library to log all errors
+      // caught here so you'd know about them and could try to address
+      // them.
+      config.routes.exception(Exception.class, (e, ctx) -> {
+        HttpResponseExceptionMapper.INSTANCE.handle(new InternalServerErrorResponse(e.toString()), ctx);
+      });
+
+      /*
+       * We want to shut the `mongoClient` down if the server either
+       * fails to start, or when it's shutting down for whatever reason.
+       * Since the mongClient needs to be available throughout the
+       * life of the server, the only way to do this is to wait for
+       * these events and close it then.
+       */
+      config.events.serverStartFailed(mongoClient::close);
+      config.events.serverStopped(mongoClient::close);
     });
 
     return server;
   }
 
   /**
-   * Configure the server and the MongoDB client to shut down gracefully.
+   * Configure the server to shut down gracefully.
    *
    * @param server The Javalin server instance
-   * @see   #mongoClient The MongoDB client field is used to access the MongoDB
    */
   private void configureShutdowns(Javalin server) {
     /*
@@ -148,29 +167,18 @@ public class Server {
      * or if the JVM dies for some reason.
      */
     Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
-    /*
-     * We want to shut the `mongoClient` down if the server either
-     * fails to start, or when it's shutting down for whatever reason.
-     * Since the mongClient needs to be available throughout the
-     * life of the server, the only way to do this is to wait for
-     * these events and close it then.
-     */
-    server.events(event -> {
-      event.serverStartFailed(mongoClient::close);
-      event.serverStopped(mongoClient::close);
-    });
   }
 
   /**
    * Setup routes for the server.
    *
-   * @param server The Javalin server instance
+   * @param routes The Javalin `RoutesConfig` object to add routes to
    */
-  private void setupRoutes(Javalin server) {
+  void configRoutes(RoutesConfig routes) {
     // Add the routes for each of the implementations of `Controller` in the
     // `controllers` array.
     for (Controller controller : controllers) {
-      controller.addRoutes(server);
+      controller.addRoutes(routes);
     }
   }
 }

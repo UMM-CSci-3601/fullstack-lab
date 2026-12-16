@@ -1,6 +1,6 @@
 package umm3601;
 
-import io.javalin.Javalin;
+import io.javalin.config.RoutesConfig;
 
 /**
  * Interface for classes that can add routes to a Javalin server.
@@ -32,7 +32,7 @@ public interface Controller {
    * controller's datatype, by calling
    * `server.get(...)`, `server.post(...)`, etc.
    *
-   * @param server The Javalin server to add routes to
+   * @param routes The Javalin `RoutesConfig` object to add routes to
    */
-  void addRoutes(Javalin server);
+  void addRoutes(RoutesConfig routes);
 }

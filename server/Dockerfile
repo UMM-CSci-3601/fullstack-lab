@@ -1,5 +1,8 @@
+# NOTE: The JDK versions on `eclipse-temurin` in this file
+# need to match those in `.github/dependabot.yml` and `server/build.gradle`.
+
 # Build the server files in a build stage
-FROM openjdk:21-jdk-slim AS build
+FROM eclipse-temurin:25 AS build
 # Copy the project into /tmp/server
 COPY . /tmp/server
 WORKDIR /tmp/server
@@ -7,7 +10,7 @@ WORKDIR /tmp/server
 RUN ./gradlew assemble --no-daemon
 
 # Build the production server container
-FROM openjdk:21-jdk-slim
+FROM eclipse-temurin:25
 EXPOSE 4567
 # Copy the distribution tar that was built in the build stage
 COPY --from=build /tmp/server/build/distributions/server.tar /app/

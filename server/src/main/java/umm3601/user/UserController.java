@@ -23,7 +23,7 @@ import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Sorts;
 import com.mongodb.client.result.DeleteResult;
 
-import io.javalin.Javalin;
+import io.javalin.config.RoutesConfig;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -382,24 +382,24 @@ public class UserController implements Controller {
    * method will then call `addRoutes` for each controller, which will
    * add the routes for that controller's data.
    *
-   * @param server The Javalin server instance
+   * @param routes The `RoutesConfig` object to add the routes to
    */
   @Override
-  public void addRoutes(Javalin server) {
+  public void addRoutes(RoutesConfig routes) {
     // Get the specified user
-    server.get(API_USER_BY_ID, this::getUser);
+    routes.get(API_USER_BY_ID, this::getUser);
 
     // List users, filtered using query parameters
-    server.get(API_USERS, this::getUsers);
+    routes.get(API_USERS, this::getUsers);
 
     // Get the users, possibly filtered, grouped by company
-    server.get("/api/usersByCompany", this::getUsersGroupedByCompany);
+    routes.get("/api/usersByCompany", this::getUsersGroupedByCompany);
 
     // Add new user with the user info being in the JSON body
     // of the HTTP request
-    server.post(API_USERS, this::addNewUser);
+    routes.post(API_USERS, this::addNewUser);
 
     // Delete the specified user
-    server.delete(API_USER_BY_ID, this::deleteUser);
+    routes.delete(API_USER_BY_ID, this::deleteUser);
   }
 }
