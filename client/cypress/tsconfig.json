@@ -1,13 +1,15 @@
 {
-  "extends": "../tsconfig.json",
   "compilerOptions": {
-    "types": [
-      "cypress",
-      "node"
-    ],
-    "sourceMap": false
+    "target": "ES2022",
+    "lib": ["ES2022", "dom"],
+    "types": ["cypress", "node"],
+    "module": "es2020",
+    "moduleResolution": "bundler",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "sourceMap": false,
+    "rootDir": "..",
+    "ignoreDeprecations": "6.0"
   },
-  "include": [
-    "**/*.ts"
-  ]
+  "include": ["**/*.ts", "../src/app/users/user.ts"]
 }

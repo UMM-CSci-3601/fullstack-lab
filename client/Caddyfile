@@ -5,19 +5,25 @@
 }
 
 {$CADDY_HOST}  # Set host with environment variable
+{
+  root * /srv
 
-route {
-    reverse_proxy /api* server:4567
-    try_files {path} {path}/ /
-    file_server
+  route {
+      reverse_proxy /api* server:4567
+      try_files {path} /index.html
+      file_server
+  }
+
+  @static {
+    file
+    path *.ico *.css *.js *.gif *.jpg *.jpeg *.png *.svg *.webp *.woff *.woff2 *.ttf *.otf *.eot
+  }
+  header @static Cache-Control "public, max-age=5184000"
+
+  @html {
+    path / /index.html
+  }
+  header @html Cache-Control "no-cache"
+
+  encode zstd gzip
 }
-
-@static {
-  file
-  path *.ico *.css *.js *.gif *.jpg *.jpeg *.png *.svg *.webp *.woff *.woff2 *.ttf *.otf *.eot
-}
-
-header @static Cache-Control max-age=5184000
-
-encode zstd gzip
-

@@ -100,14 +100,14 @@ export class UserService {
 
     // Filter by name
     if (filters.name) {
-      filters.name = filters.name.toLowerCase();
-      filteredUsers = filteredUsers.filter(user => user.name.toLowerCase().indexOf(filters.name) !== -1);
+      const name = filters.name.toLowerCase();
+      filteredUsers = filteredUsers.filter(user => user.name.toLowerCase().indexOf(name) !== -1);
     }
 
     // Filter by company
     if (filters.company) {
-      filters.company = filters.company.toLowerCase();
-      filteredUsers = filteredUsers.filter(user => user.company.toLowerCase().indexOf(filters.company) !== -1);
+      const company = filters.company.toLowerCase();
+      filteredUsers = filteredUsers.filter(user => user.company.toLowerCase().indexOf(company) !== -1);
     }
 
     return filteredUsers;
