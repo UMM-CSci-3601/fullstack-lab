@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -8,13 +8,14 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
-import { UserRole } from './user';
+import { User, UserRole } from './user';
 import { UserService } from './user.service';
 
 @Component({
   selector: 'app-add-user',
   templateUrl: './add-user.component.html',
   styleUrls: ['./add-user.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule, ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatOptionModule, MatButtonModule]
 })
 export class AddUserComponent {
@@ -34,7 +35,8 @@ export class AddUserComponent {
       // to have maximum length limits.
       Validators.maxLength(50),
       (fc) => {
-        if (fc.value.toLowerCase() === 'abc123' || fc.value.toLowerCase() === '123abc') {
+        const normalizedName = fc.value?.toLowerCase();
+        if (normalizedName === 'abc123' || normalizedName === '123abc') {
           return ({existingName: true});
         } else {
           return null;
@@ -43,7 +45,7 @@ export class AddUserComponent {
     ])),
 
     // Since this is for a company, we need workers to be old enough to work, and probably not older than 200.
-    age: new FormControl<number>(null, Validators.compose([
+    age: new FormControl<number | null>(null, Validators.compose([
       Validators.required,
       Validators.min(15),
       Validators.max(200),
@@ -99,14 +101,14 @@ export class AddUserComponent {
     ]
   };
 
-  formControlHasError(controlName: string): boolean {
-    return this.addUserForm.get(controlName).invalid &&
-      (this.addUserForm.get(controlName).dirty || this.addUserForm.get(controlName).touched);
+  formControlHasError(controlName: keyof typeof this.addUserForm.controls): boolean {
+    const control = this.addUserForm.controls[controlName];
+    return control.invalid && (control.dirty || control.touched);
   }
 
   getErrorMessage(name: keyof typeof this.addUserValidationMessages): string {
     for(const {type, message} of this.addUserValidationMessages[name]) {
-      if (this.addUserForm.get(name).hasError(type)) {
+      if (this.addUserForm.controls[name].hasError(type)) {
         return message;
       }
     }
@@ -114,11 +116,11 @@ export class AddUserComponent {
   }
 
   submitForm() {
-    this.userService.addUser(this.addUserForm.value).subscribe({
+    this.userService.addUser(this.addUserForm.value as Partial<User>).subscribe({
       next: (newId) => {
         this.snackBar.open(
           `Added user ${this.addUserForm.value.name}`,
-          null,
+          undefined,
           { duration: 2000 }
         );
         this.router.navigate(['/users/', newId]);

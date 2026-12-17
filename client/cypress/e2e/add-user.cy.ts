@@ -1,4 +1,4 @@
-import { User } from 'src/app/users/user';
+import { User } from '../../src/app/users/user';
 import { AddUserPage } from '../support/add-user.po';
 
 describe('Add user', () => {
@@ -85,7 +85,7 @@ describe('Add user', () => {
 
     it('Should go to the right page, and have the right info', () => {
       const user: User = {
-        _id: null,
+        _id: '',
         name: 'Test User',
         age: 30,
         company: 'Test Company',
@@ -138,10 +138,10 @@ describe('Add user', () => {
 
     it('Should fail with no company', () => {
       const user: User = {
-        _id: null,
+        _id: '',
         name: 'Test User',
         age: 30,
-        company: null, // The company being set to null means nothing will be typed for it
+        company: '', // The company being set to empty means nothing will be typed for it
         email: 'test@example.com',
         role: 'editor',
       };

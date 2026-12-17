@@ -5,11 +5,12 @@ import { AbstractControl, FormGroup } from '@angular/forms';
 import { provideRouter, Router } from '@angular/router';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { of, throwError } from 'rxjs';
-import { MockUserService } from 'src/testing/user.service.mock';
+import { MockUserService } from '../../testing/user.service.mock';
 import { AddUserComponent } from './add-user.component';
 import { UserProfileComponent } from './user-profile.component';
 import { UserService } from './user.service';
-import { provideHttpClient } from '@angular/common/http';
+import { User } from './user';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 
 describe('AddUserComponent', () => {
   let addUserComponent: AddUserComponent;
@@ -23,7 +24,7 @@ describe('AddUserComponent', () => {
         MatSnackBarModule
       ],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         { provide: UserService, useClass: MockUserService }
       ]
@@ -231,18 +232,18 @@ describe('AddUserComponent', () => {
       // random string, but rather one of the keys of the `addUserValidationMessages`
       // map in the component.
       let controlName: keyof typeof addUserComponent.addUserValidationMessages = 'name';
-      addUserComponent.addUserForm.get(controlName).setErrors({'required': true});
+      addUserComponent.addUserForm.controls[controlName].setErrors({'required': true});
       expect(addUserComponent.getErrorMessage(controlName)).toEqual('Name is required');
 
       // We don't need the type statement here because we're not using the
       // same (previously typed) variable. We could use a `let` and the type statement
       // if we wanted to create a new variable, though.
       controlName = 'email';
-      addUserComponent.addUserForm.get(controlName).setErrors({'required': true});
+      addUserComponent.addUserForm.controls[controlName].setErrors({'required': true});
       expect(addUserComponent.getErrorMessage(controlName)).toEqual('Email is required');
 
       controlName = 'email';
-      addUserComponent.addUserForm.get(controlName).setErrors({'email': true});
+      addUserComponent.addUserForm.controls[controlName].setErrors({'email': true});
       expect(addUserComponent.getErrorMessage(controlName)).toEqual('Email must be formatted properly');
     });
 
@@ -251,7 +252,7 @@ describe('AddUserComponent', () => {
       // random string, but rather one of the keys of the `addUserValidationMessages`
       // map in the component.
       const controlName: keyof typeof addUserComponent.addUserValidationMessages = 'name';
-      addUserComponent.addUserForm.get(controlName).setErrors({'unknown': true});
+      addUserComponent.addUserForm.controls[controlName].setErrors({'unknown': true});
       expect(addUserComponent.getErrorMessage(controlName)).toEqual('Unknown error');
     });
   });
@@ -281,7 +282,7 @@ describe('AddUserComponent#submitForm()', () => {
         MatSnackBarModule
       ],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         {provide: UserService, useClass: MockUserService }, // A (more-async-tests) - provide + use class of the mock
         provideRouter([
@@ -333,7 +334,7 @@ describe('AddUserComponent#submitForm()', () => {
     component.submitForm();
     // Check that `.addUser()` was called with the form's values which we set
     // up above.
-    expect(addUserSpy).toHaveBeenCalledWith(component.addUserForm.value);
+    expect(addUserSpy).toHaveBeenCalledWith(component.addUserForm.value as Partial<User>);
     // Wait for the router to navigate to the new page. This is necessary since
     // navigation is an asynchronous operation.
     tick();
@@ -362,7 +363,7 @@ describe('AddUserComponent#submitForm()', () => {
     component.submitForm();
     // Check that `.addUser()` was called with the form's values which we set
     // up above.
-    expect(addUserSpy).toHaveBeenCalledWith(component.addUserForm.value);
+    expect(addUserSpy).toHaveBeenCalledWith(component.addUserForm.value as Partial<User>);
     // Confirm that we're still at the same path.
     expect(location.path()).toBe(path);
   });
@@ -382,7 +383,7 @@ describe('AddUserComponent#submitForm()', () => {
     component.submitForm();
     // Check that `.addUser()` was called with the form's values which we set
     // up above.
-    expect(addUserSpy).toHaveBeenCalledWith(component.addUserForm.value);
+    expect(addUserSpy).toHaveBeenCalledWith(component.addUserForm.value as Partial<User>);
     // Confirm that we're still at the same path.
     expect(location.path()).toBe(path);
   });
@@ -401,7 +402,7 @@ describe('AddUserComponent#submitForm()', () => {
     component.submitForm();
     // Check that `.addUser()` was called with the form's values which we set
     // up above.
-    expect(addUserSpy).toHaveBeenCalledWith(component.addUserForm.value);
+    expect(addUserSpy).toHaveBeenCalledWith(component.addUserForm.value as Partial<User>);
     // Confirm that we're still at the same path.
     expect(location.path()).toBe(path);
   });
