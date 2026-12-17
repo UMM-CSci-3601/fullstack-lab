@@ -1,3 +1,10 @@
+<!-- markdownlint-disable MD041 -->
+> [!WARNING]
+> DO NOT EDIT anything in the `client` folder unless it is part of a checkout of the `fullstack-lab`!!!
+> We have chosen to do all the edits in the [fullstack lab](https://github.com/UMM-CSci-3601/fullstack-lab).
+> Edit there and then use `git subrepo push client` (from there) to
+> migrate changes to the other repositories that use the `client` subrepo.
+
 # Client
 
 This project was generated with the [Angular CLI](https://github.com/angular/angular-cli).
