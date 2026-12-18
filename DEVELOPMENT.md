@@ -187,8 +187,6 @@ There are a lot of neat things you can do here like inspect each test and find w
 
 ### GitHub Actions
 
-There are several GitHub Actions workflows set up in the repo:
+There is a GitHub Actions CI workflow set up in the repo:
 
-- [Server Java](../../actions/workflows/server.yml) - JUnit tests for the server (`gradle-build`)
-- [Client Angular](../../actions/workflows/client.yaml) - Karma tests (`ng-test`) and ESLint linting (`ng-lint`) for the client
-- [End to End](../../actions/workflows/e2e.yaml) - Cypress tests for end-to-end testing
+- [CI](../../actions/workflows/ci.yml) - server tests (`gradle-build`), client tests (`ng-test`) and linting (`ng-lint`), and end-to-end tests (`ng-e2e`)
