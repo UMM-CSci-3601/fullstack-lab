@@ -13,7 +13,7 @@ describe('CompanyCardComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [CompanyCardComponent],
-    }).compileComponents();
+    });
 
     fixture = TestBed.createComponent(CompanyCardComponent, {
       bindings: [inputBinding('company', company)],
