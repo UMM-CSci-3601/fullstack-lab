@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  gradle-build:
+    uses: UMM-CSci-3601/3601-workflows/.github/workflows/server-build.yml@main
+
+  ng-test:
+    uses: UMM-CSci-3601/3601-workflows/.github/workflows/client-test.yml@main
+
+  ng-lint:
+    uses: UMM-CSci-3601/3601-workflows/.github/workflows/client-lint.yml@main
+
+  ng-e2e:
+    uses: UMM-CSci-3601/3601-workflows/.github/workflows/e2e.yml@main
