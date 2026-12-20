@@ -12,6 +12,7 @@ import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
+import { MatRadioButtonHarness } from '@angular/material/radio/testing';
 
 describe('User list', () => {
   let userList: UserListComponent;
@@ -58,6 +59,56 @@ describe('User list', () => {
     );
     await ageField.setValue('25');
     expect(spy).toHaveBeenCalledWith({ role: undefined, age: 25 });
+  });
+
+  it('should apply the name and company form values to local filtering', async () => {
+    const filterSpy = spyOn(userService, 'filterUsers').and.returnValue([]);
+    const nameField = await loader.getHarness(
+      MatInputHarness.with({ label: 'Name' }),
+    );
+    const companyField = await loader.getHarness(
+      MatInputHarness.with({ label: 'Company' }),
+    );
+
+    await nameField.setValue('Chris');
+    await companyField.setValue('UMM');
+
+    expect(filterSpy).toHaveBeenCalledWith(jasmine.any(Array), {
+      name: 'Chris',
+      company: 'UMM',
+    });
+  });
+
+  it('should render both card and list display modes', async () => {
+    spyOn(userService, 'filterUsers').and.returnValue(
+      MockUserService.testUsers,
+    );
+
+    const listMode = await loader.getHarness(
+      MatRadioButtonHarness.with({ label: 'List' }),
+    );
+    await listMode.check();
+    expect(
+      fixture.nativeElement.querySelectorAll('.user-list-item').length,
+    ).toBe(MockUserService.testUsers.length);
+    expect(
+      fixture.nativeElement.querySelectorAll(
+        '.user-cards-container app-user-card',
+      ).length,
+    ).toBe(0);
+
+    const cardMode = await loader.getHarness(
+      MatRadioButtonHarness.with({ label: 'Card' }),
+    );
+    await cardMode.check();
+    expect(
+      fixture.nativeElement.querySelectorAll(
+        '.user-cards-container app-user-card',
+      ).length,
+    ).toBe(MockUserService.testUsers.length);
+    expect(
+      fixture.nativeElement.querySelectorAll('.user-list-item').length,
+    ).toBe(0);
   });
 
   it('should not show error message on successful load', () => {

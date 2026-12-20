@@ -1,14 +1,15 @@
-import { Location } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
-import { MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { of, throwError } from 'rxjs';
 import { MockUserService } from '../../testing/user.service.mock';
 import { AddUserComponent } from './add-user.component';
@@ -20,12 +21,11 @@ import { User } from './user';
 
 describe('AddUserComponent#submitForm()', () => {
   let component: AddUserComponent;
-  let fixture: ComponentFixture<AddUserComponent>;
   let userService: UserService;
-  let location: Location;
+  let router: Router;
+  let harness: RouterTestingHarness;
   let loader: HarnessLoader;
-
-  const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+  let snackBar: MatSnackBar;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -34,22 +34,22 @@ describe('AddUserComponent#submitForm()', () => {
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         { provide: UserService, useClass: MockUserService }, // A (more-async-tests) - provide + use class of the mock
-        provideRouter([{ path: 'users/1', component: UserProfileComponent }]),
+        provideRouter([
+          { path: 'add-user', component: AddUserComponent },
+          { path: 'users/1', component: UserProfileComponent },
+        ]),
       ],
     });
   });
 
-  beforeEach(() => {
-    fixture = TestBed.createComponent(AddUserComponent);
-    component = fixture.componentInstance;
+  beforeEach(async () => {
+    harness = await RouterTestingHarness.create();
+    component = await harness.navigateByUrl('/add-user', AddUserComponent);
     userService = TestBed.inject(UserService); // B (more-async-tests) - inject the service as the mock
-    location = TestBed.inject(Location);
-    // We need to inject the router and the HttpTestingController, but
-    // never need to use them. So, we can just inject them into the TestBed
-    // and ignore the returned values.
-    TestBed.inject(Router);
+    router = TestBed.inject(Router);
+    snackBar = TestBed.inject(MatSnackBar);
     TestBed.inject(HttpTestingController);
-    loader = TestbedHarnessEnvironment.loader(fixture);
+    loader = TestbedHarnessEnvironment.loader(harness.fixture);
   });
 
   beforeEach(async () => {
@@ -95,73 +95,90 @@ describe('AddUserComponent#submitForm()', () => {
     expect(addUserSpy).toHaveBeenCalledWith(
       component.addUserForm().value() as Partial<User>,
     );
-    // Wait for the router to navigate to the new page. This is necessary since
-    // navigation is an asynchronous operation.
-    // Now we can check that the router actually navigated to the right place.
-    await wait();
-    expect(location.path()).toBe('/users/1');
+    await harness.fixture.whenStable();
+    expect(router.url).toBe('/users/1');
+  });
+
+  it('should not navigate or show success feedback when the service returns no user ID', async () => {
+    const addUserSpy = spyOn(userService, 'addUser').and.returnValue(of(''));
+    const snackBarSpy = spyOn(snackBar, 'open');
+
+    await component.onSave();
+
+    expect(addUserSpy).toHaveBeenCalled();
+    expect(snackBarSpy).not.toHaveBeenCalled();
+    expect(router.url).toBe('/add-user');
   });
 
   it('should call addUser() and handle error response', async () => {
-    // Save the original path so we can check that it doesn't change.
-    const path = location.path();
-    // A canned error response to be returned by the spy.
-    const errorResponse = { status: 500, message: 'Server error' };
-    // "Spy" on the `.addUser()` method in the user service. Here we basically
-    // intercept any calls to that method and return the error response
-    // defined above.
+    const errorResponse = new HttpErrorResponse({
+      status: 500,
+      statusText: 'Server Error',
+      error: 'Server error',
+    });
     const addUserSpy = spyOn(userService, 'addUser').and.returnValue(
       throwError(() => errorResponse),
     );
+    const snackBarSpy = spyOn(snackBar, 'open');
+
     await component.onSave();
-    // Check that `.addUser()` was called with the form's values which we set
-    // up above.
+
     expect(addUserSpy).toHaveBeenCalledWith(
       component.addUserForm().value() as Partial<User>,
     );
-    // Confirm that we're still at the same path.
-    expect(location.path()).toBe(path);
+    expect(snackBarSpy).toHaveBeenCalledWith(
+      jasmine.stringMatching(/^The server failed to process your request/),
+      'Ok',
+      { duration: 5000 },
+    );
+    expect(router.url).toBe('/add-user');
   });
 
   it('should call addUser() and handle error response for illegal user', async () => {
-    // Save the original path so we can check that it doesn't change.
-    const path = location.path();
-    // A canned error response to be returned by the spy.
-    const errorResponse = { status: 400, message: 'Illegal user error' };
-    // "Spy" on the `.addUser()` method in the user service. Here we basically
-    // intercept any calls to that method and return the error response
-    // defined above.
+    const errorResponse = new HttpErrorResponse({
+      status: 400,
+      statusText: 'Bad Request',
+      error: 'Illegal user error',
+    });
     const addUserSpy = spyOn(userService, 'addUser').and.returnValue(
       throwError(() => errorResponse),
     );
+    const snackBarSpy = spyOn(snackBar, 'open');
+
     await component.onSave();
-    // Check that `.addUser()` was called with the form's values which we set
-    // up above.
+
     expect(addUserSpy).toHaveBeenCalledWith(
       component.addUserForm().value() as Partial<User>,
     );
-    // Confirm that we're still at the same path.
-    expect(location.path()).toBe(path);
+    expect(snackBarSpy).toHaveBeenCalledWith(
+      jasmine.stringMatching(/^Tried to add an illegal new user/),
+      'Ok',
+      { duration: 5000 },
+    );
+    expect(router.url).toBe('/add-user');
   });
 
   it('should call addUser() and handle unexpected error response if it arises', async () => {
-    // Save the original path so we can check that it doesn't change.
-    const path = location.path();
-    // A canned error response to be returned by the spy.
-    const errorResponse = { status: 404, message: 'Not found' };
-    // "Spy" on the `.addUser()` method in the user service. Here we basically
-    // intercept any calls to that method and return the error response
-    // defined above.
+    const errorResponse = new HttpErrorResponse({
+      status: 404,
+      statusText: 'Not Found',
+      error: 'Not found',
+    });
     const addUserSpy = spyOn(userService, 'addUser').and.returnValue(
       throwError(() => errorResponse),
     );
+    const snackBarSpy = spyOn(snackBar, 'open');
+
     await component.onSave();
-    // Check that `.addUser()` was called with the form's values which we set
-    // up above.
+
     expect(addUserSpy).toHaveBeenCalledWith(
       component.addUserForm().value() as Partial<User>,
     );
-    // Confirm that we're still at the same path.
-    expect(location.path()).toBe(path);
+    expect(snackBarSpy).toHaveBeenCalledWith(
+      jasmine.stringMatching(/^An unexpected error occurred/),
+      'Ok',
+      { duration: 5000 },
+    );
+    expect(router.url).toBe('/add-user');
   });
 });
