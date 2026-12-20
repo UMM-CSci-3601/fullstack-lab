@@ -1,4 +1,10 @@
-import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  computed,
+  signal,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -74,6 +80,7 @@ export class UserListComponent {
   private userRole$ = toObservable(this.userRole);
   private userAge$ = toObservable(this.userAge);
 
+  // TODO - convert to resource once the signal form PR is merged
   // We ultimately `toSignal` this to be able to access it synchronously, but we do all the RXJS operations
   // "inside" the `toSignal()` call processing and transforming the observables there.
   serverFilteredUsers =
@@ -91,7 +98,7 @@ export class UserListComponent {
           this.userService.getUsers({
             role,
             age,
-          })
+          }),
         ),
         // `catchError` is used to handle errors that might occur in the pipeline. In this case `userService.getUsers()`
         // can return errors if, for example, the server is down or returns an error. This catches those errors, and
@@ -99,7 +106,7 @@ export class UserListComponent {
         catchError((err) => {
           if (!(err.error instanceof ErrorEvent)) {
             this.errMsg.set(
-              `Problem contacting the server – Error Code: ${err.status}\nMessage: ${err.message}`
+              `Problem contacting the server – Error Code: ${err.status}\nMessage: ${err.message}`,
             );
           }
           this.snackBar.open(this.errMsg() ?? '', 'OK', { duration: 6000 });
@@ -112,9 +119,9 @@ export class UserListComponent {
           // You don't want to leave code like this in the
           // production system, but it can be useful in debugging.
           // console.log('Users were filtered on the server')
-        })
+        }),
       ),
-      { initialValue: [] as User[] }
+      { initialValue: [] as User[] },
     );
 
   // No need for fancy RXJS stuff. We do the fancy RXJS stuff where we call `toSignal`, i.e., up in
