@@ -19,8 +19,7 @@ import { Company } from './company';
 export class CompanyListComponent {
   private userService = inject(UserService);
 
-  companies: ResourceRef<Company[]> = rxResource({
+  companies: ResourceRef<Company[] | undefined> = rxResource({
     stream: () => this.userService.getCompanies(),
-    defaultValue: [],
   });
 }
