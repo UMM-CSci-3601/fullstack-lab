@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Observable } from 'rxjs';
 import { MockUserService } from '../../testing/user.service.mock';
@@ -8,11 +8,16 @@ import { UserListComponent } from './user-list.component';
 import { UserService } from './user.service';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HarnessLoader } from '@angular/cdk/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatInputHarness } from '@angular/material/input/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
 
 describe('User list', () => {
   let userList: UserListComponent;
   let fixture: ComponentFixture<UserListComponent>;
   let userService: UserService;
+  let loader: HarnessLoader;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -28,11 +33,7 @@ describe('User list', () => {
     fixture = TestBed.createComponent(UserListComponent);
     userList = fixture.componentInstance;
     userService = TestBed.inject(UserService);
-    fixture.detectChanges();
-  });
-
-  it('should create the component', () => {
-    expect(userList).toBeTruthy();
+    loader = TestbedHarnessEnvironment.loader(fixture);
   });
 
   it('should initialize with serverFilteredUsers available', () => {
@@ -41,17 +42,21 @@ describe('User list', () => {
     expect(Array.isArray(users)).toBe(true);
   });
 
-  it('should call getUsers() when userRole signal changes', () => {
+  it("should call getUsers() when user's role changes", async () => {
     const spy = spyOn(userService, 'getUsers').and.callThrough();
-    userList.userRole.set('admin');
-    fixture.detectChanges();
+    const roleField = await loader.getHarness(
+      MatSelectHarness.with({ label: 'Role' }),
+    );
+    await roleField.clickOptions({ text: 'Admin' });
     expect(spy).toHaveBeenCalledWith({ role: 'admin', age: undefined });
   });
 
-  it('should call getUsers() when userAge signal changes', () => {
+  it("should call getUsers() when user's changes", async () => {
     const spy = spyOn(userService, 'getUsers').and.callThrough();
-    userList.userAge.set(25);
-    fixture.detectChanges();
+    const ageField = await loader.getHarness(
+      MatInputHarness.with({ label: 'Age' }),
+    );
+    await ageField.setValue('25');
     expect(spy).toHaveBeenCalledWith({ role: undefined, age: 25 });
   });
 
@@ -86,9 +91,9 @@ describe('Misbehaving User List', () => {
     };
   });
 
-  // Construct the `userList` used for the testing in the `it` statement
-  // below.
-  beforeEach(waitForAsync(() => {
+  // Construct the `userList` used for the testing in
+  // the `it` statement below.
+  beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [UserListComponent],
       // providers:    [ UserService ]  // NO! Don't provide the real service!
@@ -101,7 +106,7 @@ describe('Misbehaving User List', () => {
         provideRouter([]),
       ],
     });
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(UserListComponent);

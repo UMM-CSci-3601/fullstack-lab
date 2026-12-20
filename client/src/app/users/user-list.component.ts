@@ -1,5 +1,11 @@
-import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import {
+  Component,
+  computed,
+  signal,
+  inject,
+  ChangeDetectionStrategy,
+  Signal,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatOptionModule } from '@angular/material/core';
@@ -12,11 +18,20 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
-import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
+import { catchError, of, switchMap, tap } from 'rxjs';
 import { User, UserRole } from './user';
 import { UserCardComponent } from './user-card.component';
 import { UserService } from './user.service';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { form, FormField, max, min } from '@angular/forms/signals';
+
+type UserListModel = {
+  name: string;
+  age: number | null;
+  role: UserRole | '';
+  company: string;
+  viewType: 'card' | 'list';
+};
 
 /**
  * A component that displays a list of users, either as a grid
@@ -38,7 +53,6 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
-    FormsModule,
     MatSelectModule,
     MatOptionModule,
     MatRadioModule,
@@ -48,6 +62,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
     MatButtonModule,
     MatTooltipModule,
     MatIconModule,
+    FormField,
   ],
 })
 export class UserListComponent {
@@ -56,12 +71,26 @@ export class UserListComponent {
   // snackBar the `MatSnackBar` used to display feedback
   private snackBar = inject(MatSnackBar);
 
-  userName = signal<string | undefined>(undefined);
-  userAge = signal<number | undefined>(undefined);
-  userRole = signal<UserRole | undefined>(undefined);
-  userCompany = signal<string | undefined>(undefined);
+  protected userModel = signal<{
+    name: string; // signal forms for strings typically will typically default to empty strings
+    age: number | null; // signal forms are fine with `null` for defaults for numbers
+    role: UserRole | ''; // still should use an empty string as fallback for a string
+    company: string;
+    viewType: 'card' | 'list'; // exact option expected
+  }>({
+    name: '',
+    age: null,
+    role: '',
+    company: '',
+    viewType: 'card',
+  });
 
-  viewType = signal<'card' | 'list'>('card');
+  protected userForm = form<UserListModel>(this.userModel, (schema) => {
+    // `min`/`max` and other form field validators should be set here and not in the HTML
+    // If you copy something from the docs or online, Angular will yell at you to just do this
+    min(schema.age, 0);
+    max(schema.age, 200);
+  });
 
   errMsg = signal<string | undefined>(undefined);
 
@@ -71,27 +100,26 @@ export class UserListComponent {
   // text fields change we want to re-run the filtering. That means we have to convert both
   // of those _signals_ to _observables_ using `toObservable()`. Those are then used in the
   // definition of `serverFilteredUsers` below to trigger updates to the `Observable` there.
-  private userRole$ = toObservable(this.userRole);
-  private userAge$ = toObservable(this.userAge);
+  private user$ = toObservable<UserListModel>(this.userModel);
 
   // We ultimately `toSignal` this to be able to access it synchronously, but we do all the RXJS operations
   // "inside" the `toSignal()` call processing and transforming the observables there.
-  serverFilteredUsers =
+  serverFilteredUsers: Signal<User[]> =
     // This `combineLatest` call takes the most recent values from these two observables (both built from
     // signals as described above) and passes them into the following `.pipe()` call. If either of the
     // `userRole` or `userAge` signals change (because their text fields get updated), then that will trigger
     // the corresponding `userRole$` and/or `userAge$` observables to change, which will cause `combineLatest()`
     // to send a new pair down the pipe.
     toSignal(
-      combineLatest([this.userRole$, this.userAge$]).pipe(
+      this.user$.pipe(
         // `switchMap` maps from one observable to another. In this case, we're taking `role` and `age` and passing
         // them as arguments to `userService.getUsers()`, which then returns a new observable that contains the
         // results.
-        switchMap(([role, age]) =>
+        switchMap((user) =>
           this.userService.getUsers({
-            role,
-            age,
-          })
+            role: user.role === '' ? undefined : user.role,
+            age: user.age !== null ? user.age : undefined,
+          }),
         ),
         // `catchError` is used to handle errors that might occur in the pipeline. In this case `userService.getUsers()`
         // can return errors if, for example, the server is down or returns an error. This catches those errors, and
@@ -99,7 +127,7 @@ export class UserListComponent {
         catchError((err) => {
           if (!(err.error instanceof ErrorEvent)) {
             this.errMsg.set(
-              `Problem contacting the server – Error Code: ${err.status}\nMessage: ${err.message}`
+              `Problem contacting the server – Error Code: ${err.status}\nMessage: ${err.message}`,
             );
           }
           this.snackBar.open(this.errMsg() ?? '', 'OK', { duration: 6000 });
@@ -112,9 +140,9 @@ export class UserListComponent {
           // You don't want to leave code like this in the
           // production system, but it can be useful in debugging.
           // console.log('Users were filtered on the server')
-        })
+        }),
       ),
-      { initialValue: [] as User[] }
+      { initialValue: [] },
     );
 
   // No need for fancy RXJS stuff. We do the fancy RXJS stuff where we call `toSignal`, i.e., up in
@@ -125,11 +153,11 @@ export class UserListComponent {
   // the new value of the computed signal.
   // In this case, whenever `serverFilteredUsers` changes (e.g., because we change `userName`), then `filteredUsers`
   // will be updated by rerunning the function we're passing to `computed()`.
-  filteredUsers = computed(() => {
+  filteredUsers = computed<User[]>(() => {
     const serverFilteredUsers = this.serverFilteredUsers();
     return this.userService.filterUsers(serverFilteredUsers, {
-      name: this.userName(),
-      company: this.userCompany(),
+      name: this.userModel().name,
+      company: this.userModel().company,
     });
   });
 }
