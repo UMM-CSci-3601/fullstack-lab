@@ -118,6 +118,8 @@ export const ageAndEmailRoleSchema = schema<{
 
 @Service()
 export class AddUserFormService {
+  // Signal forms need to have writable signals as their models
+  // You can update the model signal and the form will update accordingly
   private addUserModel = signal<AddUserFormModel>({
     name: '',
     age: null,
@@ -193,4 +195,17 @@ export class AddUserFormService {
       role: domainModel.role,
     };
   }
+
+  // If resetting was desired
+  // public resetForm() {
+  //   // Resets the touched and dirty state of the field and its descendants,
+  //   // and sets the reset state
+  //   this.addUserForm().reset({
+  //     name: '',
+  //     age: null,
+  //     company: '',
+  //     email: '',
+  //     role: 'viewer',
+  //   });
+  // }
 }
