@@ -130,7 +130,11 @@ export class AddUserFormService {
     // Reusable set of rules you can pull in from somewhere else.
     // Composed of the invididual field logic like above's #1
     // Schema could be literally one function or however many
-    // Benefit of schema outside of this class: easier testing w/o injection context of the class
+    //
+    // Another benefit of schema outside of this class: Easier testing w/o injection context of the class
+    // https://angular.dev/guide/forms/signals/testing
+    // When handled like that, no injecting the service, and the user model can be `private` to this service,
+    // because the test can just have its own signal for the model
     //
     // `name`
     // Use the name schema defined above on the `name` field
