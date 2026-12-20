@@ -67,7 +67,9 @@
   <div class="flex-1">
     <!-- Switch between card and list view based on the viewType variable, set above in the mar-radio-group -->
     <div>
-      @switch (viewType()) {
+      <!-- `@default never` ensures that the `type`'s `@case's are exhaustive, like if a type is ever added -->
+      @let type = viewType();
+      @switch (type) {
       <!-- Card grid view -->
       @case ('card') {
       <div class="user-cards-container flex-row gap-8 flex-wrap">
@@ -95,6 +97,7 @@
         </mat-card-content>
       </mat-card>
       }
+      @default never;
       }
     </div>
   </div>
