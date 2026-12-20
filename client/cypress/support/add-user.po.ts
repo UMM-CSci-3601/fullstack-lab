@@ -1,7 +1,6 @@
 import { User } from '../../src/app/users/user';
 
 export class AddUserPage {
-
   private readonly url = '/users/new';
   private readonly title = '.add-user-title';
   private readonly button = '[data-test=confirmAddUserButton]';
@@ -27,15 +26,18 @@ export class AddUserPage {
 
   selectMatSelectValue(select: Cypress.Chainable, value: string) {
     // Find and click the drop down
-    return select.click()
-      // Select and click the desired value from the resulting menu
-      .get(`${this.dropDownSelector}[value="${value}"]`).click();
+    return (
+      select
+        .click()
+        // Select and click the desired value from the resulting menu
+        .get(`${this.dropDownSelector}[value="${value}"]`)
+        .click()
+    );
   }
 
   getFormField(fieldName: string) {
-    return cy.get(`${this.formFieldSelector} [formcontrolname=${fieldName}]`);
+    return cy.get(`[data-test="${fieldName}"]`);
   }
-
   getSnackBar() {
     // Since snackBars are often shown in response to errors,
     // we'll add a timeout of 10 seconds to help increase the likelihood that
