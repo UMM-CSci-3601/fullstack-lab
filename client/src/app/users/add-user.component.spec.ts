@@ -27,16 +27,15 @@ describe('AddUserComponent', () => {
   let addUserForm: FormGroup;
   let fixture: ComponentFixture<AddUserComponent>;
 
-  beforeEach(waitForAsync(() => {
+  beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [AddUserComponent, MatSnackBarModule],
       providers: [
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         { provide: UserService, useClass: MockUserService },
       ],
     });
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(AddUserComponent);
