@@ -36,6 +36,7 @@ import { User, UserConstants, UserRole } from './user';
  * `number` or entire objects can have `null`.
  * Your validators will ensure that you are not `null` or `''` by submit time.
  * @link https://angular.dev/guide/forms/signals/model-design#form-model-vs-domain-model
+ * @link https://angular.dev/guide/forms/signals/model-design#translating-between-form-model-and-domain-model
  */
 export type AddUserFormModel = {
   name: string;
@@ -59,7 +60,7 @@ export type AddUserFormModel = {
  * @description All validation and logic for a string representing a name
  * Created because all these rules were too verbose to put inline in the form below
  */
-const nameSchema = schema<string>((name) => {
+export const nameSchema = schema<string>((name) => {
   required(name, { message: 'Name is required' });
   minLength(name, 2, {
     message: 'Name must be at least 2 characters long',
@@ -82,7 +83,7 @@ const nameSchema = schema<string>((name) => {
 
 // Broke this out to isolate a basic example for the name
 // This could all be one combined schema
-const ageAndEmailRoleSchema = schema<{
+export const ageAndEmailRoleSchema = schema<{
   age: number | null;
   email: string;
   role: 'admin' | 'editor' | 'viewer';
@@ -117,7 +118,7 @@ const ageAndEmailRoleSchema = schema<{
 
 @Service()
 export class AddUserFormService {
-  public addUserModel = signal<AddUserFormModel>({
+  private addUserModel = signal<AddUserFormModel>({
     name: '',
     age: null,
     company: '',
@@ -144,12 +145,13 @@ export class AddUserFormService {
      * Reusable set of rules you can pull in from somewhere else.
      * Composed of the invididual field logic like above's #1
      * Schema could be literally one function or however many
+     *
      * Another benefit of schema outside of this class: Easier testing w/o injection context of the class
-     * https://angular.dev/guide/forms/signals/testing
+     * @link https://angular.dev/guide/forms/signals/testing
+     * See the test file for the tests for the form
      * When handled like that, no injecting the service, and the user model can be `private` to this service,
      * because the test can just have its own signal for the model
      */
-
     // Use the name schema defined above on the `name` field
     apply(p.name, nameSchema);
     // Same for the other fields

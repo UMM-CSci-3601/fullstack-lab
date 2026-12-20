@@ -1,31 +1,38 @@
-import { WritableSignal } from '@angular/core';
-import { AddUserFormModel, AddUserFormService } from './add-user.form.service';
-import { FieldTree } from '@angular/forms/signals';
+import { Injector, signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { apply, FieldTree, form, maxLength } from '@angular/forms/signals';
+import {
+  AddUserFormModel,
+  ageAndEmailRoleSchema,
+  nameSchema,
+} from './add-user.form.service';
 import { UserRole } from './user';
 
-describe('AddUserFormService', () => {
+// https://angular.dev/guide/forms/signals/testing
+describe('Add user form schemas', () => {
   let userModel: WritableSignal<AddUserFormModel>;
   let userForm: FieldTree<AddUserFormModel, string | number, 'writable'>;
-  let addUserFormService: AddUserFormService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [AddUserFormService],
+    userModel = signal<AddUserFormModel>({
+      name: '',
+      age: null,
+      company: '',
+      email: '',
+      role: 'viewer',
     });
-  });
-  beforeEach(() => {
-    addUserFormService = TestBed.inject(AddUserFormService);
-    userModel = addUserFormService.addUserModel;
-    userForm = addUserFormService.addUserForm;
+    userForm = form(
+      userModel,
+      (path) => {
+        maxLength(path.company, 101);
+        apply(path.name, nameSchema);
+        apply(path, ageAndEmailRoleSchema);
+      },
+      { injector: TestBed.inject(Injector) },
+    );
   });
 
-  // Not terribly important; if the component doesn't create
-  // successfully that will probably blow up a lot of things.
-  // Including it, though, does give us confidence that our
-  // our component definitions don't have errors that would
-  // prevent them from being successfully constructed.
-  it('should create the component and form', () => {
+  it('should create a form from the model and schemas', () => {
     expect(userForm).toBeTruthy();
   });
 
