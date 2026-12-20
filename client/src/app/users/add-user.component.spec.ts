@@ -9,7 +9,6 @@ import {
   fakeAsync,
   flush,
   tick,
-  waitForAsync,
 } from '@angular/core/testing';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { provideRouter, Router } from '@angular/router';
