@@ -80,6 +80,41 @@ const nameSchema = schema<string>((name) => {
   });
 });
 
+// Broke this out to isolate a basic example for the name
+// This could all be one combined schema
+const ageAndEmailRoleSchema = schema<{
+  age: number | null;
+  email: string;
+  role: 'admin' | 'editor' | 'viewer';
+}>((schema) => {
+  required(schema.age, { message: 'Age is required' });
+  min(schema.age, UserConstants.minAge, {
+    message: `Age must be at least ${UserConstants.minAge}`,
+  });
+  max(schema.age, UserConstants.maxAge, {
+    message: `Age may not be greater than ${UserConstants.maxAge}`,
+  });
+  // `email`
+  required(schema.email, { message: 'Email is required' });
+  email(schema.email, { message: 'Email must be formatted properly' });
+  // `role`
+  required(schema.role, { message: 'Role is required' });
+  validate(schema.role, ({ value }) => {
+    if (!UserConstants.roles.find((role) => role === value().toLowerCase())) {
+      return {
+        kind: 'existingRole',
+        message: 'Role must be Admin, Editor, or Viewer',
+      };
+    } else {
+      return null;
+    }
+    // Alternative validation approach using regex.
+    // pattern(p.role, /^(admin|editor|viewer)$/, {
+    //   message: 'Role must be Admin, Editor, or Viewer',
+    // });
+  });
+});
+
 @Service()
 export class AddUserFormService {
   public addUserModel = signal<AddUserFormModel>({
@@ -92,53 +127,33 @@ export class AddUserFormService {
 
   public addUserForm = form(this.addUserModel, (p) => {
     // Applying form logic
-    // 1: `@angular/forms/signals` package logic
-    // 2: schema functions (compose multiple logic calls into one function)
+    // 1: Inline in the form
+    // 2: Schema functions (compose multiple logic calls into one function)
+    // 3: Combo of both. These all could have been one schema function, or all inline
 
-    // #1: `@angular/forms/signals` package logic
-    // When you don't need re-use or do not consider something too verbose
-    //
-    // `age`
-    required(p.age, { message: 'Age is required' });
-    min(p.age, UserConstants.minAge, {
-      message: `Age must be at least ${UserConstants.minAge}`,
-    });
-    max(p.age, UserConstants.maxAge, {
-      message: `Age may not be greater than ${UserConstants.maxAge}`,
-    });
-    // `email`
-    required(p.email, { message: 'Email is required' });
-    email(p.email, { message: 'Email must be formatted properly' });
-    // `role`
-    required(p.role, { message: 'Role is required' });
-    validate(p.role, ({ value }) => {
-      if (!UserConstants.roles.find((role) => role === value().toLowerCase())) {
-        return {
-          kind: 'existingRole',
-          message: 'Role must be Admin, Editor, or Viewer',
-        };
-      } else {
-        return null;
-      }
-      // Alternative validation approach using regex.
-      // pattern(p.role, /^(admin|editor|viewer)$/, {
-      //   message: 'Role must be Admin, Editor, or Viewer',
-      // });
-    });
+    /**
+     * #1: Inline in the form
+     *
+     * When you don't need re-use or do not consider something too verbose
+     */
+    maxLength(p.company, 101);
 
-    // #2: schema function
-    // Reusable set of rules you can pull in from somewhere else.
-    // Composed of the invididual field logic like above's #1
-    // Schema could be literally one function or however many
-    //
-    // Another benefit of schema outside of this class: Easier testing w/o injection context of the class
-    // https://angular.dev/guide/forms/signals/testing
-    // When handled like that, no injecting the service, and the user model can be `private` to this service,
-    // because the test can just have its own signal for the model
-    //
-    // `name`
+    /**
+     * #2: Schema functions
+     *
+     * Reusable set of rules you can pull in from somewhere else.
+     * Composed of the invididual field logic like above's #1
+     * Schema could be literally one function or however many
+     * Another benefit of schema outside of this class: Easier testing w/o injection context of the class
+     * https://angular.dev/guide/forms/signals/testing
+     * When handled like that, no injecting the service, and the user model can be `private` to this service,
+     * because the test can just have its own signal for the model
+     */
+
     // Use the name schema defined above on the `name` field
     apply(p.name, nameSchema);
+    // Same for the other fields
+    apply(p, ageAndEmailRoleSchema);
   });
 
   /**
