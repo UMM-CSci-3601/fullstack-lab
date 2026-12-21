@@ -25,7 +25,7 @@ export class UserProfileComponent {
 
   // The Angular team recommends something like ngxtension for routing signal utils
   // https://www.reddit.com/r/angular/comments/1uq0xfu/comment/ow6rcfa/
-  private id = injectParams<string>('id', { defaultValue: '' });
+  private id = injectParams<string>('id');
 
   /**
    * Resources provide a GET's state as signals.
@@ -39,7 +39,11 @@ export class UserProfileComponent {
       use `firstValueFrom` from RXJS to get the first value of an HttpClient call as a promise.
    */
   user: ResourceRef<User | undefined> = rxResource({
-    params: this.id,
+    params: () => {
+      const id = this.id();
+      // If `params` returns `undefined`, the `stream` is skipped
+      return id ? id : undefined;
+    },
     stream: ({ params }) => this.userService.getUserById(params),
   });
 
