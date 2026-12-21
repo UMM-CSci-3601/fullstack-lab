@@ -20,14 +20,12 @@ describe('UserProfileComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        UserProfileComponent,
-      ],
+      imports: [UserProfileComponent],
       providers: [
         { provide: UserService, useClass: MockUserService },
         { provide: ActivatedRoute, useValue: activatedRoute },
       ],
-    }).compileComponents();
+    });
   }));
 
   beforeEach(() => {
@@ -83,7 +81,7 @@ describe('UserProfileComponent', () => {
     // intercept any calls to that method and return the error response
     // defined above.
     const getUserSpy = spyOn(userService, 'getUserById').and.returnValue(
-      throwError(() => mockError)
+      throwError(() => mockError),
     );
 
     activatedRoute.setParamMap({ id: chrisId });

@@ -21,19 +21,15 @@ describe('User list', () => {
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         { provide: UserService, useClass: MockUserService },
-        provideRouter([])
+        provideRouter([]),
       ],
     });
-  });
 
-  beforeEach(waitForAsync(() => {
-    TestBed.compileComponents().then(() => {
-      fixture = TestBed.createComponent(UserListComponent);
-      userList = fixture.componentInstance;
-      userService = TestBed.inject(UserService);
-      fixture.detectChanges();
-    });
-  }));
+    fixture = TestBed.createComponent(UserListComponent);
+    userList = fixture.componentInstance;
+    userService = TestBed.inject(UserService);
+    fixture.detectChanges();
+  });
 
   it('should create the component', () => {
     expect(userList).toBeTruthy();
@@ -86,7 +82,7 @@ describe('Misbehaving User List', () => {
         new Observable((observer) => {
           observer.error('getUsers() Observer generates an error');
         }),
-      filterUsers: () => []
+      filterUsers: () => [],
     };
   });
 
@@ -94,17 +90,17 @@ describe('Misbehaving User List', () => {
   // below.
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [
-        UserListComponent
-      ],
+      imports: [UserListComponent],
       // providers:    [ UserService ]  // NO! Don't provide the real service!
       // Provide a test-double instead
-      providers: [{
-        provide: UserService,
-        useValue: userServiceStub
-      }, provideRouter([])],
-    })
-      .compileComponents();
+      providers: [
+        {
+          provide: UserService,
+          useValue: userServiceStub,
+        },
+        provideRouter([]),
+      ],
+    });
   }));
 
   beforeEach(() => {
