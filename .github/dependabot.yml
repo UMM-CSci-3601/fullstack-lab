@@ -16,6 +16,9 @@ updates:
     monthly-batch:
       patterns:
         - "*"
+      update-types:
+        - patch
+        - minor
 - package-ecosystem: gradle
   directory: "/server"
   schedule:
