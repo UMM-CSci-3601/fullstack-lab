@@ -23,7 +23,7 @@ describe('UserProfileComponent', () => {
     });
 
     /**
-     * NEVER mock/stub routing. Use thee `RouterTestingHarness`. Similar benefits to Material testing harnesses.
+     * NEVER mock/stub routing. Use the `RouterTestingHarness`. Similar benefits to Material testing harnesses.
      * @link https://angular.dev/guide/routing/testing#best-practices-for-router-testing
      * "Prefer real implementations when possible for more realistic tests. If real implementations
      * aren't feasible (e.g., external APIs), use fakes that approximate the real behavior.
