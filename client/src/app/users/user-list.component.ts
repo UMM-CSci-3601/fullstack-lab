@@ -71,26 +71,34 @@ export class UserListComponent {
   // snackBar the `MatSnackBar` used to display feedback
   private snackBar = inject(MatSnackBar);
 
-  protected userModel = signal<{
-    name: string; // signal forms for strings typically will typically default to empty strings
-    age: number | null; // signal forms are fine with `null` for defaults for numbers
+  protected userModelServerFields = signal<{
     role: UserRole | ''; // still should use an empty string as fallback for a string
+    age: number | null; // signal forms are fine with `null` for defaults for numbers
+  }>({ role: '', age: null });
+
+  protected userFormServerFields = form<Pick<UserListModel, 'role' | 'age'>>(
+    this.userModelServerFields,
+    (schema) => {
+      // `min`/`max` and other form field validators should be set here and not in the HTML
+      // If you copy something from the docs or online, Angular will yell at you to just do this
+      min(schema.age, 0);
+      max(schema.age, 200);
+    },
+  );
+
+  protected userModelClientFields = signal<{
+    name: string; // signal forms for strings typically will typically default to empty strings
     company: string;
     viewType: 'card' | 'list'; // exact option expected
   }>({
     name: '',
-    age: null,
-    role: '',
     company: '',
     viewType: 'card',
   });
 
-  protected userForm = form<UserListModel>(this.userModel, (schema) => {
-    // `min`/`max` and other form field validators should be set here and not in the HTML
-    // If you copy something from the docs or online, Angular will yell at you to just do this
-    min(schema.age, 0);
-    max(schema.age, 200);
-  });
+  protected userFormClientFiltered = form<
+    Pick<UserListModel, 'name' | 'company' | 'viewType'>
+  >(this.userModelClientFields);
 
   errMsg = signal<string | undefined>(undefined);
 
@@ -100,7 +108,9 @@ export class UserListComponent {
   // text fields change we want to re-run the filtering. That means we have to convert both
   // of those _signals_ to _observables_ using `toObservable()`. Those are then used in the
   // definition of `serverFilteredUsers` below to trigger updates to the `Observable` there.
-  private user$ = toObservable<UserListModel>(this.userModel);
+  private user$ = toObservable<Pick<UserListModel, 'role' | 'age'>>(
+    this.userModelServerFields,
+  );
 
   // We ultimately `toSignal` this to be able to access it synchronously, but we do all the RXJS operations
   // "inside" the `toSignal()` call processing and transforming the observables there.
@@ -156,8 +166,8 @@ export class UserListComponent {
   filteredUsers = computed<User[]>(() => {
     const serverFilteredUsers = this.serverFilteredUsers();
     return this.userService.filterUsers(serverFilteredUsers, {
-      name: this.userModel().name,
-      company: this.userModel().company,
+      name: this.userModelClientFields().name,
+      company: this.userModelClientFields().company,
     });
   });
 }

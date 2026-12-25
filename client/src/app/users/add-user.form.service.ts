@@ -189,7 +189,7 @@ export class AddUserFormService {
   public domainToFormModel(domainModel: User): AddUserFormModel {
     return {
       name: domainModel.name,
-      age: Number(domainModel.company),
+      age: Number(domainModel.age),
       company: domainModel.company,
       email: domainModel.email,
       role: domainModel.role,

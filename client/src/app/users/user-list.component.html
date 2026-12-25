@@ -12,13 +12,15 @@
 
           <mat-form-field class="input-field">
             <mat-label>Name</mat-label>
-            <input matInput data-test="userNameInput" placeholder="Filter by name" [formField]="userForm.name">
+            <input matInput data-test="userNameInput" placeholder="Filter by name"
+              [formField]="userFormClientFiltered.name">
             <mat-hint>Filtered on client</mat-hint>
           </mat-form-field>
 
           <mat-form-field class="input-field">
             <mat-label>Company</mat-label>
-            <input matInput data-test="userCompanyInput" placeholder="Filter by company" [formField]="userForm.company">
+            <input matInput data-test="userCompanyInput" placeholder="Filter by company"
+              [formField]="userFormClientFiltered.company">
             <mat-hint>Filtered on client</mat-hint>
           </mat-form-field>
         </div>
@@ -29,13 +31,13 @@
           <mat-form-field class="input-field">
             <mat-label>Age</mat-label>
             <input matInput data-test="userAgeInput" type="number" placeholder="Filter by age"
-              [formField]="userForm.age">
+              [formField]="userFormServerFields.age">
             <mat-hint>Filtered on server</mat-hint>
           </mat-form-field>
 
           <mat-form-field class="input-field">
             <mat-label>Role</mat-label>
-            <mat-select [formField]="userForm.role" data-test="userRoleSelect">
+            <mat-select [formField]="userFormServerFields.role" data-test="userRoleSelect">
               <mat-option>--</mat-option>
               <mat-option value="admin">Admin</mat-option>
               <mat-option value="editor">Editor</mat-option>
@@ -48,7 +50,8 @@
         <br>
         <div class="flex-row gap-8 flex-wrap">
           <label for="viewType">View type: </label>
-          <mat-radio-group aria-label="View type" [formField]="userForm.viewType" data-test="viewTypeRadio">
+          <mat-radio-group aria-label="View type" [formField]="userFormClientFiltered.viewType"
+            data-test="viewTypeRadio">
             <mat-radio-button value="card">Card</mat-radio-button>
             <mat-radio-button value="list">List</mat-radio-button>
           </mat-radio-group>
@@ -65,7 +68,7 @@
     <!-- Switch between card and list view based on the viewType variable, set above in the mar-radio-group -->
     <div>
       <!-- `@default never` ensures that the `type`'s `@case's are exhaustive, like if a type is ever added -->
-      @let type = userModel().viewType;
+      @let type = userModelClientFields().viewType;
       @switch (type) {
       <!-- Card grid view -->
       @case ('card') {
