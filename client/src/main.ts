@@ -9,6 +9,8 @@ import { provideRouter } from '@angular/router';
 import { routes } from './app/app.routes';
 import { AppComponent } from './app/app.component';
 import { environment } from './environments/environment';
+import { ShowOnDirtyErrorStateMatcher } from './error-state-matcher';
+import { ErrorStateMatcher } from '@angular/material/core';
 
 if (environment.production) {
   enableProdMode();
@@ -19,5 +21,6 @@ bootstrapApplication(AppComponent, {
     provideZoneChangeDetection(),
     provideHttpClient(withXhr(), withInterceptorsFromDi()),
     provideRouter(routes),
+    { provide: ErrorStateMatcher, useClass: ShowOnDirtyErrorStateMatcher },
   ],
 }).catch((err) => console.error(err));
