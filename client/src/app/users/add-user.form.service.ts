@@ -1,4 +1,4 @@
-import { Service, signal } from '@angular/core';
+import { Service, signal, WritableSignal } from '@angular/core';
 import {
   apply,
   email,
@@ -122,19 +122,10 @@ export const ageAndEmailRoleSchema = schema<{
   });
 });
 
-@Service()
-export class AddUserFormService {
-  // Signal forms need to have writable signals as their models
-  // You can update the model signal and the form will update accordingly
-  private addUserModel = signal<AddUserFormModel>({
-    name: '',
-    age: null,
-    company: '',
-    email: '',
-    role: 'viewer',
-  });
-
-  public addUserForm = form(this.addUserModel, (p) => {
+export const createAddUserForm = (
+  addUserModel: WritableSignal<AddUserFormModel>,
+) => {
+  return form(addUserModel, (schema) => {
     // Applying form logic
     // 1: Inline in the form
     // 2: Schema functions (compose multiple logic calls into one function)
@@ -144,8 +135,11 @@ export class AddUserFormService {
      * #1: Inline in the form
      *
      * When you don't need re-use or do not consider something too verbose
+     *
+     * The `user-list` form requires the age to be at least 0, like this
+     *
+     * min(p.age, 0)
      */
-    maxLength(p.company, 101);
 
     /**
      * #2: Schema functions
@@ -161,10 +155,25 @@ export class AddUserFormService {
      * because the test can just have its own signal for the model
      */
     // Use the name schema defined above on the `name` field
-    apply(p.name, nameSchema);
+    apply(schema.name, nameSchema);
     // Same for the other fields
-    apply(p, ageAndEmailRoleSchema);
+    apply(schema, ageAndEmailRoleSchema);
   });
+};
+
+@Service()
+export class AddUserFormService {
+  // Signal forms need to have writable signals as their models
+  // You can update the model signal and the form will update accordingly
+  private addUserModel = signal<AddUserFormModel>({
+    name: '',
+    age: null,
+    company: '',
+    email: '',
+    role: 'viewer',
+  });
+
+  public addUserForm = createAddUserForm(this.addUserModel);
 
   /**
    * @description Converts the form model to the domain model

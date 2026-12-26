@@ -1,11 +1,7 @@
-import { Injector, signal, WritableSignal } from '@angular/core';
+import { signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { apply, FieldTree, form, maxLength } from '@angular/forms/signals';
-import {
-  AddUserFormModel,
-  ageAndEmailRoleSchema,
-  nameSchema,
-} from './add-user.form.service';
+import { FieldTree } from '@angular/forms/signals';
+import { AddUserFormModel, createAddUserForm } from './add-user.form.service';
 import { UserRole } from './user';
 
 // https://angular.dev/guide/forms/signals/testing
@@ -21,19 +17,18 @@ describe('Add user form schemas', () => {
       email: '',
       role: 'viewer',
     });
-    userForm = form(
-      userModel,
-      (path) => {
-        maxLength(path.company, 101);
-        apply(path.name, nameSchema);
-        apply(path, ageAndEmailRoleSchema);
-      },
-      { injector: TestBed.inject(Injector) },
-    );
-  });
 
-  it('should create a form from the model and schemas', () => {
-    expect(userForm).toBeTruthy();
+    // "Both patterns produce the same kind of form.
+    // Passing `{injector}` is often the clearest choice when the test creates the form directly.
+    // `TestBed.runInInjectionContext()` is useful when the code under test calls `form()`
+    // internally and you need to supply the surrounding injection context."
+    // https://angular.dev/guide/forms/signals/testing#testing-form-logic-in-isolation
+    // Note: generally avoid `runInInjectionContext` as there is often a way for the context to
+    // be handled in a more natural way. But we went with this instead of having to add in
+    // an `injector` argument in our form function.
+    TestBed.runInInjectionContext(() => {
+      userForm = createAddUserForm(userModel);
+    });
   });
 
   // Confirms that an initial, empty form is *not* valid, so
