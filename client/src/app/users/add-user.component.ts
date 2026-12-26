@@ -66,6 +66,8 @@ export class AddUserComponent {
       if (err instanceof HttpErrorResponse) {
         const message = this.setErrorMessage(err);
         this.snackBar.open(message, 'Ok', { duration: 5000 });
+      } else {
+        this.snackBar.open('Cannot add user', 'Ok', { duration: 5000 });
       }
     }
   }
