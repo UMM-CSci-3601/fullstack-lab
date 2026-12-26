@@ -7,8 +7,10 @@ import { Field } from '@angular/forms/signals';
  * @link https://material.angular.dev/components/select/overview#changing-when-error-messages-are-shown
  */
 export class ShowOnDirtyErrorStateMatcher implements ErrorStateMatcher {
-  // This is for legacy forms (reactive forms or template/model driven forms)
-  // But they are not in the project, so this is just no-op
+  // `isErrorState` is for legacy forms (reactive forms or template/model driven forms).
+  // For backwards compatability, this field is always required in the `ErrorStateMatcher`
+  // class, so `isErrorState` still needs to be specified as a no-op even if you do not
+  // use legacy forms in the project.
   isErrorState() {
     return false;
   }
