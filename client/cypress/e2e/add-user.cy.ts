@@ -37,12 +37,13 @@ describe('Add user', () => {
     // Some more tests for various invalid name inputs
     page.getFormField('name').type('J').blur();
     cy.get('[data-test=nameError]').should('exist').and('be.visible');
+    // Validator should prevent this even being able to be fully typed
     page
       .getFormField('name')
       .clear()
-      .type('This is a very long name that goes beyond the 50 character limit')
+      .type('Name cannot be more than 50 characters long... or else!')
       .blur();
-    cy.get('[data-test=nameError]').should('exist').and('be.visible');
+    cy.get('[data-test=nameError]').should('not.exist');
     // Entering a valid name should remove the error.
     page.getFormField('name').clear().type('John Smith').blur();
     cy.get('[data-test=nameError]').should('not.exist');
@@ -85,7 +86,7 @@ describe('Add user', () => {
 
     it('Should go to the right page, and have the right info', () => {
       const user: User = {
-        _id: '',
+        _id: '1',
         name: 'Test User',
         age: 30,
         company: 'Test Company',
@@ -138,10 +139,11 @@ describe('Add user', () => {
 
     it('Should fail with no company', () => {
       const user: User = {
-        _id: '',
+        _id: '1',
         name: 'Test User',
         age: 30,
-        company: '', // The company being set to empty means nothing will be typed for it
+        // @ts-expect-error The company being set to null means nothing will be typed for it
+        company: null,
         email: 'test@example.com',
         role: 'editor',
       };
