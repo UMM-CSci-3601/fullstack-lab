@@ -196,15 +196,19 @@ export class AddUserFormService {
    * @description Were this add user feature to be converted to be able editing an existing user as well,
    * then this would handle the server's user data to form data conversion
    *
-   * Notice that:
-   * - Unused fields like `_id` are not needed
-   * - `age` of the user from the server being a string does not constrain the form to be a string
+   * Notice that unused fields like `_id` are not needed
+   *
+   * Other use cases
+   * - If the server stored `userName` but the form model uses `name`
+   * - An entirely different object shape. Like some of the fields are nested in other properties.
+   * - Types are different, like the backend stores a string but the form field is treated as a number
+   *
    * @link https://angular.dev/guide/forms/signals/model-design#domain-model-to-form-model
    */
   public domainToFormModel(domainModel: User): AddUserFormModel {
     return {
       name: domainModel.name,
-      age: Number(domainModel.age),
+      age: domainModel.age,
       company: domainModel.company,
       email: domainModel.email,
       role: domainModel.role,
@@ -213,7 +217,7 @@ export class AddUserFormService {
 
   // If resetting was desired
   // public resetForm() {
-  //   // Resets the touched and dirty state of the field and its descendants,
+  //   // Resets the `touched` and `dirty` state of the field and its descendants,
   //   // and sets the reset state
   //   this.addUserForm().reset({
   //     name: '',
