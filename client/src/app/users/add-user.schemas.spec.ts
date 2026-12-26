@@ -114,6 +114,12 @@ describe('Add user form schemas', () => {
       expect(userForm.age().getError('min')).toBeTruthy();
     });
 
+    it('should fail on non integer ages', () => {
+      userModel.update((model) => ({ ...model, age: 1.5 }));
+      expect(userForm.age().valid()).toBeFalsy();
+      expect(userForm.age().getError('wholeNumber')).toBeTruthy();
+    });
+
     // In the real world, you'd want to be pretty careful about
     // setting upper limits on things like ages.
     it('should fail on ages that are too high', () => {

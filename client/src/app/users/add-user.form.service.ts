@@ -95,6 +95,12 @@ export const ageAndEmailRoleSchema = schema<{
   max(schema.age, UserConstants.maxAge, {
     message: `Age may not be greater than ${UserConstants.maxAge}`,
   });
+  validate(schema.age, ({ value }) => {
+    if (!Number.isInteger(value())) {
+      return { kind: 'wholeNumber', message: 'Age must be a whole number' };
+    }
+    return null;
+  });
   // `email`
   required(schema.email, { message: 'Email is required' });
   email(schema.email, { message: 'Email must be formatted properly' });

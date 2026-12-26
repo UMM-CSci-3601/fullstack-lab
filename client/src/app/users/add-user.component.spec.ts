@@ -7,6 +7,7 @@ import { TestBed } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -74,6 +75,34 @@ describe('AddUserComponent#submitForm()', () => {
       MatSelectHarness.with({ label: 'Role' }),
     );
     await roleField.clickOptions({ text: 'Admin' });
+  });
+
+  it('should show validation errors for age', async () => {
+    const ageField = await loader.getHarness(
+      MatInputHarness.with({ label: 'Age' }),
+    );
+    const formField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Age' }),
+    );
+
+    await ageField.setValue('');
+
+    expect(await formField.getTextErrors()).toContain('Age is required');
+
+    await ageField.setValue('1.1');
+
+    expect(await formField.getTextErrors()).toContain(
+      'Age must be a whole number',
+    );
+    expect(await formField.getTextErrors()).toContain(
+      'Age must be at least 15',
+    );
+
+    await ageField.setValue('201');
+
+    expect(await formField.getTextErrors()).toContain(
+      'Age may not be greater than 200',
+    );
   });
 
   // The `async` wrapper is necessary because the `submitForm()` method
