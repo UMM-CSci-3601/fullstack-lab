@@ -52,7 +52,16 @@
 
         </mat-card-content>
         <mat-card-actions align="end">
-          <button mat-button color="primary" [disabled]="!addUserForm().valid()" type="submit" (click)="onSave()"
+          <!-- Signal forms wrapped in a `formRoot` declare their submission logic in two ways -->
+          <!-- 1: `submission` argument in the `form` function
+              Like it is configured now. 
+              Having `type="submit"` on a `<button>` nested inside the form root is required to trigger `submission`
+          -->
+          <!-- 2: Use the `submit` function
+               Instead, just attatch `(click)="someSaveFunctionInComponent()"` 
+               https://angular.dev/guide/forms/signals/form-submission#manual-submission-with-submit
+          -->
+          <button mat-button color="primary" [disabled]="!addUserForm().valid()" type="submit"
             data-test="confirmAddUserButton">
             ADD USER
           </button>

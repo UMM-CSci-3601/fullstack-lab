@@ -1,4 +1,7 @@
-import { Service, signal, WritableSignal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router } from '@angular/router';
+import { Service, inject, signal } from '@angular/core';
 import {
   apply,
   email,
@@ -11,7 +14,9 @@ import {
   schema,
   validate,
 } from '@angular/forms/signals';
+import { firstValueFrom } from 'rxjs';
 import { User, UserConstants, UserRole } from './user';
+import { UserService } from './user.service';
 
 /**
  * @description Form models (`AddUserFormModel`) !== domain models (`User`), but often close enough with some minor adjustments.
@@ -122,47 +127,17 @@ export const ageAndEmailRoleSchema = schema<{
   });
 });
 
-export const createAddUserForm = (
-  addUserModel: WritableSignal<AddUserFormModel>,
-) => {
-  return form(addUserModel, (schema) => {
-    // Applying form logic
-    // 1: Inline in the form
-    // 2: Schema functions (compose multiple logic calls into one function)
-    // 3: Combo of both. These all could have been one schema function, or all inline
-
-    /**
-     * #1: Inline in the form
-     *
-     * When you don't need re-use or do not consider something too verbose
-     *
-     * The `user-list` form requires the age to be at least 0, like this
-     *
-     * min(p.age, 0)
-     */
-
-    /**
-     * #2: Schema functions
-     *
-     * Reusable set of rules you can pull in from somewhere else.
-     * Composed of the invididual field logic like above's #1
-     * Schema could be literally one function or however many
-     *
-     * Another benefit of schema outside of this class: Easier testing w/o injection context of the class
-     * @link https://angular.dev/guide/forms/signals/testing
-     * See the test file for the tests for the form
-     * When handled like that, no injecting the service, and the user model can be `private` to this service,
-     * because the test can just have its own signal for the model
-     */
-    // Use the name schema defined above on the `name` field
-    apply(schema.name, nameSchema);
-    // Same for the other fields
-    apply(schema, ageAndEmailRoleSchema);
-  });
-};
+export const addUserFormSchema = schema<AddUserFormModel>((formSchema) => {
+  apply(formSchema.name, nameSchema);
+  apply(formSchema, ageAndEmailRoleSchema);
+});
 
 @Service()
 export class AddUserFormService {
+  private userService = inject(UserService);
+  private snackBar = inject(MatSnackBar);
+  private router = inject(Router);
+
   // Signal forms need to have writable signals as their models
   // You can update the model signal and the form will update accordingly
   private addUserModel = signal<AddUserFormModel>({
@@ -173,7 +148,46 @@ export class AddUserFormService {
     role: 'viewer',
   });
 
-  public addUserForm = createAddUserForm(this.addUserModel);
+  public addUserForm = form(this.addUserModel, addUserFormSchema, {
+    // Form submission doc: https://angular.dev/guide/forms/signals/form-submission
+    // Tests can trigger this like `await submit(addUserFormService.addUserForm);`
+    submission: {
+      action: async (field) => {
+        try {
+          const formModel = field().value();
+          const result = await firstValueFrom(
+            this.userService.addUser(this.formToDomainModel(formModel)),
+          );
+
+          if (result) {
+            this.snackBar.open(`Added user ${formModel.name}`, undefined, {
+              duration: 2000,
+            });
+            this.router.navigate(['/users/', result]);
+          }
+        } catch (err) {
+          if (err instanceof HttpErrorResponse) {
+            const message = this.setErrorMessage(err);
+            this.snackBar.open(message, 'Ok', { duration: 5000 });
+            return { kind: 'submissionFailed', message };
+          }
+
+          this.snackBar.open('Cannot add user', 'Ok', { duration: 5000 });
+          return { kind: 'submissionFailed', message: 'Submission failed' };
+        }
+      },
+    },
+  });
+
+  private setErrorMessage(err: HttpErrorResponse) {
+    if (err.status === 400) {
+      return `Tried to add an illegal new user – Error Code: ${err.status}\nMessage: ${err.message}`;
+    } else if (err.status === 500) {
+      return `The server failed to process your request to add a new user. Is the server up? – Error Code: ${err.status}\nMessage: ${err.message}`;
+    } else {
+      return `An unexpected error occurred – Error Code: ${err.status}\nMessage: ${err.message}`;
+    }
+  }
 
   /**
    * @description Converts the form model to the domain model

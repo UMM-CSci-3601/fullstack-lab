@@ -1,11 +1,22 @@
+import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AddUserFormModel, AddUserFormService } from './add-user.form.service';
 import { User } from './user';
+import { MockUserService } from '../../testing/user.service.mock';
+import { UserService } from './user.service';
 
 describe('AddUserFormService model conversions', () => {
   let service: AddUserFormService;
 
   beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [MatSnackBarModule],
+      providers: [
+        { provide: UserService, useClass: MockUserService },
+        provideRouter([]),
+      ],
+    });
     service = TestBed.inject(AddUserFormService);
   });
 

@@ -11,17 +11,19 @@ import { MatFormFieldHarness } from '@angular/material/form-field/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { submit } from '@angular/forms/signals';
 import { of, throwError } from 'rxjs';
 import { MockUserService } from '../../testing/user.service.mock';
 import { AddUserComponent } from './add-user.component';
+import { AddUserFormService } from './add-user.form.service';
 import { UserProfileComponent } from './user-profile.component';
 import { UserService } from './user.service';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HarnessLoader } from '@angular/cdk/testing';
 import { User } from './user';
 
-describe('AddUserComponent#submitForm()', () => {
-  let component: AddUserComponent;
+describe('Add user form submission', () => {
+  let addUserFormService: AddUserFormService;
   let userService: UserService;
   let router: Router;
   let harness: RouterTestingHarness;
@@ -45,7 +47,8 @@ describe('AddUserComponent#submitForm()', () => {
 
   beforeEach(async () => {
     harness = await RouterTestingHarness.create();
-    component = await harness.navigateByUrl('/add-user', AddUserComponent);
+    await harness.navigateByUrl('/add-user', AddUserComponent);
+    addUserFormService = TestBed.inject(AddUserFormService);
     userService = TestBed.inject(UserService); // B (more-async-tests) - inject the service as the mock
     router = TestBed.inject(Router);
     snackBar = TestBed.inject(MatSnackBar);
@@ -105,10 +108,7 @@ describe('AddUserComponent#submitForm()', () => {
     );
   });
 
-  // The `async` wrapper is necessary because the `submitForm()` method
-  // calls `navigate()` on the router, which is an asynchronous operation, and we
-  // need to `wait()` for that to complete before we can check the
-  // new location.
+  // The form's submission action navigates asynchronously after a successful save.
   it('should call addUser() and handle success response', async () => {
     // "Spy" on the `.addUser()` method in the user service. Here we basically
     // intercept any calls to that method and return a canned response ('1').
@@ -118,11 +118,11 @@ describe('AddUserComponent#submitForm()', () => {
     // we set up in our form (e.g., 'Chris Smith') are actually ignored
     // thanks to our `spyOn()` call.
     const addUserSpy = spyOn(userService, 'addUser').and.returnValue(of('1'));
-    await component.onSave();
+    await submit(addUserFormService.addUserForm);
     // Check that `.addUser()` was called with the form's values which we set
     // up above.
     expect(addUserSpy).toHaveBeenCalledWith(
-      component.addUserForm().value() as Partial<User>,
+      addUserFormService.addUserForm().value() as Partial<User>,
     );
     await harness.fixture.whenStable();
     expect(router.url).toBe('/users/1');
@@ -132,7 +132,7 @@ describe('AddUserComponent#submitForm()', () => {
     const addUserSpy = spyOn(userService, 'addUser').and.returnValue(of(''));
     const snackBarSpy = spyOn(snackBar, 'open');
 
-    await component.onSave();
+    await submit(addUserFormService.addUserForm);
 
     expect(addUserSpy).toHaveBeenCalled();
     expect(snackBarSpy).not.toHaveBeenCalled();
@@ -150,10 +150,10 @@ describe('AddUserComponent#submitForm()', () => {
     );
     const snackBarSpy = spyOn(snackBar, 'open');
 
-    await component.onSave();
+    await submit(addUserFormService.addUserForm);
 
     expect(addUserSpy).toHaveBeenCalledWith(
-      component.addUserForm().value() as Partial<User>,
+      addUserFormService.addUserForm().value() as Partial<User>,
     );
     expect(snackBarSpy).toHaveBeenCalledWith(
       jasmine.stringMatching(/^The server failed to process your request/),
@@ -174,10 +174,10 @@ describe('AddUserComponent#submitForm()', () => {
     );
     const snackBarSpy = spyOn(snackBar, 'open');
 
-    await component.onSave();
+    await submit(addUserFormService.addUserForm);
 
     expect(addUserSpy).toHaveBeenCalledWith(
-      component.addUserForm().value() as Partial<User>,
+      addUserFormService.addUserForm().value() as Partial<User>,
     );
     expect(snackBarSpy).toHaveBeenCalledWith(
       jasmine.stringMatching(/^Tried to add an illegal new user/),
@@ -198,10 +198,10 @@ describe('AddUserComponent#submitForm()', () => {
     );
     const snackBarSpy = spyOn(snackBar, 'open');
 
-    await component.onSave();
+    await submit(addUserFormService.addUserForm);
 
     expect(addUserSpy).toHaveBeenCalledWith(
-      component.addUserForm().value() as Partial<User>,
+      addUserFormService.addUserForm().value() as Partial<User>,
     );
     expect(snackBarSpy).toHaveBeenCalledWith(
       jasmine.stringMatching(/^An unexpected error occurred/),
