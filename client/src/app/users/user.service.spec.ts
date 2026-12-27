@@ -71,6 +71,7 @@ describe('UserService', () => {
   // requests were made to ensure that we're making the correct requests.
   let httpClient: HttpClient;
   let httpTestingController: HttpTestingController;
+  let appRef: ApplicationRef;
 
   beforeEach(() => {
     // Set up the mock handling of the HTTP requests
@@ -83,6 +84,7 @@ describe('UserService', () => {
     httpClient = TestBed.inject(HttpClient);
     httpTestingController = TestBed.inject(HttpTestingController);
     userService = TestBed.inject(UserService);
+    appRef = TestBed.inject(ApplicationRef);
   });
 
   afterEach(() => {
@@ -92,6 +94,7 @@ describe('UserService', () => {
 
   describe('When createCompaniesResource() is called', () => {
     it('requests api/usersByCompany and exposes the response', async () => {
+      // https://angular.dev/guide/http/testing
       const companies = TestBed.runInInjectionContext(() =>
         userService.createCompaniesResource(),
       );
@@ -101,7 +104,7 @@ describe('UserService', () => {
         userService.usersByCompanyUrl,
       );
       request.flush(testCompanies);
-      await TestBed.inject(ApplicationRef).whenStable();
+      await appRef.whenStable();
 
       expect(companies.value()).toEqual(testCompanies);
     });
@@ -267,7 +270,7 @@ describe('UserService', () => {
         `${userService.userUrl}/${targetId}`,
       );
       request.flush(targetUser);
-      await TestBed.inject(ApplicationRef).whenStable();
+      await appRef.whenStable();
 
       expect(user.value()).toEqual(targetUser);
     });

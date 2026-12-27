@@ -16,6 +16,7 @@ describe('UserProfileComponent', () => {
   let harness: RouterTestingHarness;
   let userService: UserService;
   let httpTestingController: HttpTestingController;
+  let appRef: ApplicationRef;
   const chrisId = 'chris_id';
 
   beforeEach(async () => {
@@ -39,6 +40,7 @@ describe('UserProfileComponent', () => {
     harness = await RouterTestingHarness.create();
     userService = TestBed.inject(UserService);
     httpTestingController = TestBed.inject(HttpTestingController);
+    appRef = TestBed.inject(ApplicationRef);
   });
 
   afterEach(() => httpTestingController.verify());
@@ -47,9 +49,10 @@ describe('UserProfileComponent', () => {
     id: string,
     user: User | null,
   ): Promise<void> {
+    // https://angular.dev/guide/http/testing
     TestBed.tick();
     httpTestingController.expectOne(`${userService.userUrl}/${id}`).flush(user);
-    await TestBed.inject(ApplicationRef).whenStable();
+    await appRef.whenStable();
   }
 
   it('should create the component', async () => {
@@ -123,7 +126,7 @@ describe('UserProfileComponent', () => {
         { title: 'Error Title' },
         { status: 500, statusText: 'Test Error' },
       );
-    await TestBed.inject(ApplicationRef).whenStable();
+    await appRef.whenStable();
 
     expect(component.error()).toEqual({
       help: 'There was a problem loading the user – try again.',

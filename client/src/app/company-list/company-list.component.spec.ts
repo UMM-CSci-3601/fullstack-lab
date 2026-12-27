@@ -13,6 +13,7 @@ describe('CompanyListComponent', () => {
   let component: CompanyListComponent;
   let fixture: ComponentFixture<CompanyListComponent>;
   let httpTestingController: HttpTestingController;
+  let appRef: ApplicationRef;
 
   const testCompanies: Company[] = [
     {
@@ -43,18 +44,20 @@ describe('CompanyListComponent', () => {
     fixture = TestBed.createComponent(CompanyListComponent);
     component = fixture.componentInstance;
     httpTestingController = TestBed.inject(HttpTestingController);
+    appRef = TestBed.inject(ApplicationRef);
     fixture.detectChanges();
   });
 
   afterEach(() => httpTestingController.verify());
 
   it('should load companies through the resource', async () => {
+    // https://angular.dev/guide/http/testing
     TestBed.tick();
     const request = httpTestingController.expectOne(
       TestBed.inject(UserService).usersByCompanyUrl,
     );
     request.flush(testCompanies);
-    await TestBed.inject(ApplicationRef).whenStable();
+    await appRef.whenStable();
 
     expect(component).toBeTruthy();
     expect(component.companies.value()).toEqual(testCompanies);
