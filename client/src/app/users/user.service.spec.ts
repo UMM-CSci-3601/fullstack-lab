@@ -90,23 +90,21 @@ describe('UserService', () => {
     httpTestingController.verify();
   });
 
-  describe('When getCompanies() is called with no parameters', () => {
-    it('calls `api/usersByCompany`', waitForAsync(() => {
-      // Mock the `httpClient.get()` method, so that instead of making an HTTP request,
-      // it just returns our test data.
-      const mockedMethod = spyOn(httpClient, 'get').and.returnValue(
-        of(testCompanies),
+  describe('When createCompaniesResource() is called', () => {
+    it('requests api/usersByCompany and exposes the response', async () => {
+      const companies = TestBed.runInInjectionContext(() =>
+        userService.createCompaniesResource(),
       );
+      TestBed.tick();
 
-      userService.getCompanies().subscribe(() => {
-        // The mocked method (`httpClient.get()`) should have been called
-        // exactly one time.
-        expect(mockedMethod).withContext('one call').toHaveBeenCalledTimes(1);
-        expect(mockedMethod)
-          .withContext('talks to the correct endpoint')
-          .toHaveBeenCalledWith(userService.usersByCompanyUrl);
-      });
-    }));
+      const request = httpTestingController.expectOne(
+        userService.usersByCompanyUrl,
+      );
+      request.flush(testCompanies);
+      await TestBed.inject(ApplicationRef).whenStable();
+
+      expect(companies.value()).toEqual(testCompanies);
+    });
   });
 
   describe('When getUsers() is called with no parameters', () => {
