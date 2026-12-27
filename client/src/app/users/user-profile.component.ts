@@ -9,7 +9,6 @@ import { MatCardModule } from '@angular/material/card';
 import { injectParams } from 'ngxtension/inject-params';
 import { HttpErrorResponse } from '@angular/common/http';
 import { UserCardComponent } from './user-card.component';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { UserService } from './user.service';
 import { User } from './user';
 
@@ -38,14 +37,11 @@ export class UserProfileComponent {
       There is no equivalent for mutative HTTP calls yet. If a promise is needed rather than a subscribe,
       use `firstValueFrom` from RXJS to get the first value of an HttpClient call as a promise.
    */
-  user: ResourceRef<User | undefined> = rxResource({
-    params: () => {
-      const id = this.id();
-      // If `params` returns `undefined`, the `stream` is skipped
-      return id ? id : undefined;
-    },
-    stream: ({ params }) => this.userService.getUserById(params),
-  });
+  user: ResourceRef<User | undefined> = this.userService.createUserByIdResource(
+    () => ({
+      id: this.id(),
+    }),
+  );
 
   // The `error` will initially have empty strings for all its components.
   error = computed<{
