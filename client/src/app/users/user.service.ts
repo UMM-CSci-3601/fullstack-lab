@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, httpResource } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -46,7 +46,11 @@ export class UserService {
    *  from the server after a possibly substantial delay (because we're
    *  contacting a remote server over the Internet).
    */
-  getUsers(filters?: { role?: UserRole; age?: number; company?: string }): Observable<User[]> {
+  getUsers(filters?: {
+    role?: UserRole;
+    age?: number;
+    company?: string;
+  }): Observable<User[]> {
     // `HttpParams` is essentially just a map used to hold key-value
     // pairs that are then encoded as "?key1=value1&key2=value2&…" in
     // the URL when we make the call to `.get()` below.
@@ -69,15 +73,11 @@ export class UserService {
     });
   }
 
-  /**
-   * Get the `User` with the specified ID.
-   *
-   * @param id the ID of the desired user
-   * @returns an `Observable` containing the resulting user.
-   */
-  getUserById(id: string): Observable<User> {
-    // The input to get could also be written as (this.userUrl + '/' + id)
-    return this.httpClient.get<User>(`${this.userUrl}/${id}`);
+  createUserByIdResource(params: () => { id: string | null }) {
+    return httpResource<User>(() => {
+      const id = params().id;
+      return id ? `${this.userUrl}/${id}` : undefined;
+    });
   }
 
   /**
@@ -93,31 +93,41 @@ export class UserService {
    * @param filters the map of key-value pairs used for the filtering
    * @returns an array of `Users` matching the given filters
    */
-  filterUsers(users: User[], filters: { name?: string; company?: string }): User[] { // skipcq: JS-0105
+  filterUsers(
+    users: User[],
+    filters: { name?: string; company?: string },
+  ): User[] {
+    // skipcq: JS-0105
     let filteredUsers = users;
 
     // Filter by name
     if (filters.name) {
       const name = filters.name.toLowerCase();
-      filteredUsers = filteredUsers.filter(user => user.name.toLowerCase().indexOf(name) !== -1);
+      filteredUsers = filteredUsers.filter(
+        (user) => user.name.toLowerCase().indexOf(name) !== -1,
+      );
     }
 
     // Filter by company
     if (filters.company) {
       const company = filters.company.toLowerCase();
-      filteredUsers = filteredUsers.filter(user => user.company.toLowerCase().indexOf(company) !== -1);
+      filteredUsers = filteredUsers.filter(
+        (user) => user.company.toLowerCase().indexOf(company) !== -1,
+      );
     }
 
     return filteredUsers;
   }
 
-  getCompanies(): Observable<Company[]> {
-    return this.httpClient.get<Company[]>(`${this.usersByCompanyUrl}`);
+  createCompaniesResource() {
+    return httpResource<Company[]>(() => this.usersByCompanyUrl);
   }
 
   addUser(newUser: Partial<User>): Observable<string> {
     // Send post request to add a new user with the user data as the body.
     // `res.id` should be the MongoDB ID of the newly added `User`.
-    return this.httpClient.post<{id: string}>(this.userUrl, newUser).pipe(map(response => response.id));
+    return this.httpClient
+      .post<{ id: string }>(this.userUrl, newUser)
+      .pipe(map((response) => response.id));
   }
 }

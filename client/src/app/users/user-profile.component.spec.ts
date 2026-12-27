@@ -1,96 +1,138 @@
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
-import { throwError } from 'rxjs';
-import { ActivatedRouteStub } from '../../testing/activated-route-stub';
-import { MockUserService } from '../../testing/user.service.mock';
+import { provideHttpClient, withXhr } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { User } from './user';
 import { UserProfileComponent } from './user-profile.component';
 import { UserService } from './user.service';
+import { MockUserService } from '../../testing/user.service.mock';
 
 describe('UserProfileComponent', () => {
-  let component: UserProfileComponent;
-  let fixture: ComponentFixture<UserProfileComponent>;
+  let harness: RouterTestingHarness;
   let userService: UserService;
+  let httpTestingController: HttpTestingController;
+  let appRef: ApplicationRef;
   const chrisId = 'chris_id';
-  const activatedRoute: ActivatedRouteStub = new ActivatedRouteStub({
-    // Using the constructor here lets us try that branch in `activated-route-stub.ts`
-    // and then we can choose a new parameter map in the tests if we choose
-    id: chrisId,
-  });
 
-  beforeEach(waitForAsync(() => {
+  beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [UserProfileComponent],
       providers: [
-        { provide: UserService, useClass: MockUserService },
-        { provide: ActivatedRoute, useValue: activatedRoute },
+        UserService,
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'users/:id', component: UserProfileComponent }]),
       ],
     });
-  }));
 
-  beforeEach(() => {
-    fixture = TestBed.createComponent(UserProfileComponent);
+    /**
+     * NEVER mock/stub routing. Use the `RouterTestingHarness`. Similar benefits to Material testing harnesses.
+     * @link https://angular.dev/guide/routing/testing#best-practices-for-router-testing
+     * "Prefer real implementations when possible for more realistic tests. If real implementations
+     * aren't feasible (e.g., external APIs), use fakes that approximate the real behavior.
+     * Use mocks or stubs only as a last resort, as they can make tests brittle and less reliable."
+     */
+    harness = await RouterTestingHarness.create();
     userService = TestBed.inject(UserService);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
+    httpTestingController = TestBed.inject(HttpTestingController);
+    appRef = TestBed.inject(ApplicationRef);
   });
 
-  it('should create the component', () => {
+  afterEach(() => httpTestingController.verify());
+
+  async function flushUserRequest(
+    id: string,
+    user: User | null,
+  ): Promise<void> {
+    // https://angular.dev/guide/http/testing
+    TestBed.tick();
+    httpTestingController.expectOne(`${userService.userUrl}/${id}`).flush(user);
+    await appRef.whenStable();
+  }
+
+  it('should create the component', async () => {
+    // Docs: "Router navigation is asynchronous. Use async/await to properly handle timing in your tests."
+    const component = await harness.navigateByUrl(
+      `/users/${chrisId}`,
+      UserProfileComponent,
+    );
+    await flushUserRequest(chrisId, null);
+
     expect(component).toBeTruthy();
   });
 
-  it('should navigate to a specific user profile', () => {
+  it('should navigate to a specific user profile', async () => {
     const expectedUser: User = MockUserService.testUsers[0];
-    // Setting this should cause anyone subscribing to the paramMap
-    // to update. Our `UserProfileComponent` subscribes to that, so
-    // it should update right away.
-    activatedRoute.setParamMap({ id: expectedUser._id });
-    expect(component.user()).toEqual(expectedUser);
-  });
-
-  it('should navigate to correct user when the id parameter changes', () => {
-    let expectedUser: User = MockUserService.testUsers[0];
-    // Setting this should cause anyone subscribing to the paramMap
-    // to update. Our `UserProfileComponent` subscribes to that, so
-    // it should update right away.
-    activatedRoute.setParamMap({ id: expectedUser._id });
-    expect(component.user()).toEqual(expectedUser);
-
-    // Changing the paramMap should update the displayed user profile.
-    expectedUser = MockUserService.testUsers[1];
-    activatedRoute.setParamMap({ id: expectedUser._id });
-    expect(component.user()).toEqual(expectedUser);
-  });
-
-  it('should have `null` for the user for a bad ID', () => {
-    activatedRoute.setParamMap({ id: 'badID' });
-
-    // If the given ID doesn't map to a user, we expect the service
-    // to return `null`, so we would expect the component's user
-    // to also be `null`.
-    expect(component.user()).toBeNull();
-  });
-
-  it('should set error data on observable error', () => {
-    const mockError = {
-      message: 'Test Error',
-      error: { title: 'Error Title' },
-    };
-
-    // "Spy" on the `.addUser()` method in the user service. Here we basically
-    // intercept any calls to that method and return the error response
-    // defined above.
-    const getUserSpy = spyOn(userService, 'getUserById').and.returnValue(
-      throwError(() => mockError),
+    const component = await harness.navigateByUrl(
+      `/users/${chrisId}`,
+      UserProfileComponent,
     );
+    await flushUserRequest(chrisId, expectedUser);
 
-    activatedRoute.setParamMap({ id: chrisId });
+    expect(component.user.value()).toEqual(expectedUser);
+  });
+
+  it('should navigate to the correct user when the id parameter changes', async () => {
+    const firstUser: User = MockUserService.testUsers[0];
+    const secondUser: User = {
+      _id: 'pat_id',
+      name: 'Pat',
+      age: 37,
+      company: 'IBM',
+      email: 'pat@something.com',
+      role: 'editor',
+      avatar: 'https://gravatar.com/avatar/pat',
+    };
+    const component = await harness.navigateByUrl(
+      `/users/${firstUser._id}`,
+      UserProfileComponent,
+    );
+    await flushUserRequest(firstUser._id, firstUser);
+    expect(component.user.value()).toEqual(firstUser);
+
+    await harness.navigateByUrl(
+      `/users/${secondUser._id}`,
+      UserProfileComponent,
+    );
+    await flushUserRequest(secondUser._id, secondUser);
+
+    expect(component.user.value()).toEqual(secondUser);
+  });
+
+  it('should have `null` for the user for a bad ID', async () => {
+    const component = await harness.navigateByUrl(
+      '/users/badID',
+      UserProfileComponent,
+    );
+    await flushUserRequest('badID', null);
+
+    expect(component.user.value()).toBeNull();
+  });
+
+  it('should set error data on resource error', async () => {
+    const component = await harness.navigateByUrl(
+      `/users/${chrisId}`,
+      UserProfileComponent,
+    );
+    TestBed.tick();
+    httpTestingController
+      .expectOne(`${userService.userUrl}/${chrisId}`)
+      .flush(
+        { title: 'Error Title' },
+        { status: 500, statusText: 'Test Error' },
+      );
+    await appRef.whenStable();
 
     expect(component.error()).toEqual({
       help: 'There was a problem loading the user – try again.',
-      httpResponse: mockError.message,
-      message: mockError.error.title,
+      httpResponse: jasmine.any(String),
+      message: 'Error Title',
     });
-    expect(getUserSpy).toHaveBeenCalledWith(chrisId);
+    expect(component.error().httpResponse).toContain('500');
   });
 });
