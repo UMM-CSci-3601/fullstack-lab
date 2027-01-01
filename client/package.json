@@ -49,7 +49,7 @@
     "@typescript-eslint/eslint-plugin": "^8.76.0",
     "@typescript-eslint/parser": "^8.76.0",
     "angular-eslint": "~22.8.0",
-    "cypress": "^15.10.0",
+    "cypress": "^16.7.0",
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-jsdoc": "^62.5.2",
     "eslint-plugin-prefer-arrow": "1.2.3",
